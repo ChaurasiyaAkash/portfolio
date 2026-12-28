@@ -13,12 +13,17 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { ProfileSettings } from "@/types/portfolio";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
 
 export function Footer({ profile }: { profile: ProfileSettings }) {
   const pathname = usePathname();
+  const { viewMode, prefersReducedMotion } = usePortfolio();
   const [copied, setCopied] = useState(false);
 
-  if (pathname?.startsWith("/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    (pathname === "/" && viewMode === "3d" && !prefersReducedMotion)
+  ) {
     return null;
   }
 

@@ -1,0 +1,511 @@
+"use client";
+
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { ContactShadows, Float, Html, RoundedBox, Text } from "@react-three/drei";
+import * as THREE from "three";
+import { isWebGLAvailable } from "@/lib/three/webgl";
+import { WebGLErrorBoundary } from "@/components/three/WebGLErrorBoundary";
+import {
+  DracoCustomAvatar,
+  ScholarCharacter3D,
+  useGlobalCursor,
+  type CharacterChapter,
+  type CursorRef,
+} from "@/components/three/ScholarCharacter3D";
+
+export type StudioAtmosphere = "day" | "dusk" | "night";
+
+function Keycap3D({
+  position,
+  rotation = [0, 0, 0],
+  color,
+  textColor = "#111827",
+  label,
+  size = 0.9,
+  cursor,
+  floatSpeed = 1.4,
+}: {
+  position: [number, number, number];
+  rotation?: [number, number, number];
+  color: string;
+  textColor?: string;
+  label: string;
+  size?: number;
+  cursor: React.MutableRefObject<CursorRef>;
+  floatSpeed?: number;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    ref.current.rotation.y = THREE.MathUtils.lerp(
+      ref.current.rotation.y,
+      rotation[1] + cursor.current.x * 0.14,
+      0.06
+    );
+    ref.current.rotation.x = THREE.MathUtils.lerp(
+      ref.current.rotation.x,
+      rotation[0] - cursor.current.y * 0.1,
+      0.06
+    );
+  });
+
+  return (
+    <Float speed={floatSpeed} rotationIntensity={0.12} floatIntensity={0.35}>
+      <group ref={ref} position={position} rotation={rotation}>
+        {/* Keycap Base */}
+        <RoundedBox
+          castShadow
+          receiveShadow
+          args={[size, size * 0.56, size]}
+          radius={0.14}
+          smoothness={4}
+        >
+          <meshStandardMaterial color={color} roughness={0.38} metalness={0.08} />
+        </RoundedBox>
+        {/* Keycap Top Dish */}
+        <RoundedBox
+          castShadow
+          position={[0, size * 0.28, 0]}
+          args={[size * 0.78, size * 0.12, size * 0.78]}
+          radius={0.08}
+          smoothness={4}
+        >
+          <meshStandardMaterial color={color} roughness={0.32} metalness={0.05} />
+        </RoundedBox>
+        <Text
+          position={[-size * 0.22, size * 0.35, -size * 0.18]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          fontSize={size * 0.22}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+        >
+          {label}
+        </Text>
+      </group>
+    </Float>
+  );
+}
+
+function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+  return (
+    <group>
+      {/* Main Purple Keycap Seat under Character */}
+      <group position={[0, -0.45, 0]}>
+        <RoundedBox
+          castShadow
+          receiveShadow
+          args={[1.65, 0.72, 1.55]}
+          radius={0.22}
+          smoothness={4}
+        >
+          <meshStandardMaterial color="#6d28d9" roughness={0.32} metalness={0.1} />
+        </RoundedBox>
+        <RoundedBox
+          position={[0, 0.36, 0]}
+          args={[1.3, 0.14, 1.2]}
+          radius={0.12}
+          smoothness={4}
+        >
+          <meshStandardMaterial color="#7c3aed" roughness={0.28} />
+        </RoundedBox>
+      </group>
+
+      {/* Floating Mechanical Keycaps */}
+      <Keycap3D
+        position={[-1.75, 0.85, -0.7]}
+        rotation={[0.35, 0.4, -0.25]}
+        color="#18181b"
+        textColor="#f8fafc"
+        label="A"
+        size={0.82}
+        cursor={cursor}
+      />
+      <Keycap3D
+        position={[-1.35, 1.55, -1.6]}
+        rotation={[0.45, 0.25, 0.15]}
+        color="#f3f0ea"
+        textColor="#18181b"
+        label="K"
+        size={0.74}
+        cursor={cursor}
+        floatSpeed={1.7}
+      />
+      <Keycap3D
+        position={[1.75, 0.72, -0.9]}
+        rotation={[0.3, -0.42, 0.2]}
+        color="#f3f0ea"
+        textColor="#18181b"
+        label="A"
+        size={0.86}
+        cursor={cursor}
+        floatSpeed={1.2}
+      />
+      <Keycap3D
+        position={[2.05, 1.55, -1.7]}
+        rotation={[0.4, -0.28, -0.18]}
+        color="#a3e635"
+        textColor="#18181b"
+        label="S"
+        size={0.72}
+        cursor={cursor}
+        floatSpeed={1.9}
+      />
+      <Keycap3D
+        position={[0.85, -0.55, -1.9]}
+        rotation={[0.25, -0.2, 0.1]}
+        color="#f3f0ea"
+        textColor="#18181b"
+        label="H"
+        size={0.68}
+        cursor={cursor}
+        floatSpeed={1.5}
+      />
+    </group>
+  );
+}
+
+function AboutDeskProps() {
+  return (
+    <group position={[-0.7, -0.98, -0.15]} rotation={[0, 0.45, 0]}>
+      {/* Desk Top */}
+      <mesh castShadow receiveShadow position={[-0.65, 0.72, 0.35]}>
+        <boxGeometry args={[2.1, 0.06, 1.05]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.45} />
+      </mesh>
+      {/* Desk Legs */}
+      <mesh castShadow position={[-1.6, 0.35, -0.1]}>
+        <boxGeometry args={[0.06, 0.72, 0.06]} />
+        <meshStandardMaterial color="#cbd5e1" />
+      </mesh>
+      <mesh castShadow position={[0.3, 0.35, -0.1]}>
+        <boxGeometry args={[0.06, 0.72, 0.06]} />
+        <meshStandardMaterial color="#cbd5e1" />
+      </mesh>
+
+      {/* Ultrawide Monitor */}
+      <group position={[-0.68, 1.15, 0.06]}>
+        <mesh castShadow position={[0, -0.26, 0]}>
+          <boxGeometry args={[0.12, 0.3, 0.08]} />
+          <meshStandardMaterial color="#334155" />
+        </mesh>
+        <mesh castShadow>
+          <boxGeometry args={[1.22, 0.58, 0.04]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.35} />
+        </mesh>
+        {/* Code Screen */}
+        <mesh position={[0, 0, 0.024]}>
+          <planeGeometry args={[1.14, 0.5]} />
+          <meshStandardMaterial
+            color="#111827"
+            emissive="#1e1b4b"
+            emissiveIntensity={0.55}
+          />
+        </mesh>
+        <mesh position={[-0.25, 0.08, 0.028]}>
+          <planeGeometry args={[0.48, 0.04]} />
+          <meshBasicMaterial color="#a78bfa" />
+        </mesh>
+        <mesh position={[-0.18, -0.02, 0.028]}>
+          <planeGeometry args={[0.62, 0.04]} />
+          <meshBasicMaterial color="#38bdf8" />
+        </mesh>
+        <mesh position={[-0.3, -0.12, 0.028]}>
+          <planeGeometry args={[0.38, 0.04]} />
+          <meshBasicMaterial color="#a3e635" />
+        </mesh>
+      </group>
+
+      {/* Red Coffee Mug */}
+      <mesh castShadow position={[-1.42, 0.83, 0.48]}>
+        <cylinderGeometry args={[0.055, 0.05, 0.14, 16]} />
+        <meshStandardMaterial color="#dc2626" roughness={0.3} />
+      </mesh>
+
+      {/* RGB Desk Mat */}
+      <mesh position={[-0.65, 0.755, 0.56]}>
+        <boxGeometry args={[0.85, 0.01, 0.34]} />
+        <meshStandardMaterial color="#18181b" emissive="#6d28d9" emissiveIntensity={0.25} />
+      </mesh>
+    </group>
+  );
+}
+
+function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!group.current) return;
+    group.current.position.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.08;
+    group.current.rotation.y = cursor.current.x * 0.15;
+  });
+
+  return (
+    <group ref={group}>
+      {/* Code Emblem </> */}
+      <Float speed={1.8} floatIntensity={0.4}>
+        <group position={[-1.05, 0.55, 0.15]}>
+          <RoundedBox castShadow args={[0.62, 0.44, 0.1]} radius={0.08}>
+            <meshStandardMaterial color="#6d28d9" roughness={0.3} />
+          </RoundedBox>
+          <Text position={[0, 0, 0.06]} fontSize={0.18} color="#ffffff">
+            {"</>"}
+          </Text>
+        </group>
+      </Float>
+
+      {/* AI / Science Node */}
+      <Float speed={2.1} floatIntensity={0.45}>
+        <mesh castShadow position={[0.75, 0.9, -0.25]}>
+          <octahedronGeometry args={[0.24, 0]} />
+          <meshStandardMaterial color="#a3e635" roughness={0.25} metalness={0.2} />
+        </mesh>
+      </Float>
+
+      {/* Motion Play Badge */}
+      <Float speed={1.5} floatIntensity={0.35}>
+        <mesh castShadow position={[0.58, 0.25, 0.25]} rotation={[0, -0.4, 0.2]}>
+          <torusGeometry args={[0.18, 0.055, 14, 32]} />
+          <meshStandardMaterial color="#ec4899" roughness={0.3} />
+        </mesh>
+      </Float>
+    </group>
+  );
+}
+
+function ResearchProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!group.current) return;
+    group.current.rotation.y = THREE.MathUtils.lerp(
+      group.current.rotation.y,
+      cursor.current.x * 0.18,
+      0.08
+    );
+  });
+
+  return (
+    <group ref={group}>
+      <Float speed={1.6} floatIntensity={0.35}>
+        <mesh castShadow position={[-0.95, 0.85, 0.1]}>
+          <icosahedronGeometry args={[0.22, 0]} />
+          <meshStandardMaterial color="#38bdf8" roughness={0.25} metalness={0.3} />
+        </mesh>
+      </Float>
+      <Float speed={2.0} floatIntensity={0.4}>
+        <mesh castShadow position={[-0.55, 1.35, -0.2]}>
+          <sphereGeometry args={[0.16, 20, 20]} />
+          <meshStandardMaterial color="#8b5cf6" roughness={0.3} />
+        </mesh>
+      </Float>
+      <Float speed={1.8} floatIntensity={0.45}>
+        <RoundedBox castShadow position={[0.85, 0.72, 0.05]} args={[0.36, 0.36, 0.36]} radius={0.08}>
+          <meshStandardMaterial color="#10b981" roughness={0.3} />
+        </RoundedBox>
+      </Float>
+      <Float speed={1.5} floatIntensity={0.3}>
+        <mesh castShadow position={[0.45, 1.3, -0.25]}>
+          <coneGeometry args={[0.18, 0.38, 16]} />
+          <meshStandardMaterial color="#f59e0b" roughness={0.35} />
+        </mesh>
+      </Float>
+    </group>
+  );
+}
+
+function PathProps() {
+  return (
+    <group position={[0, -1.0, 0]}>
+      {/* Glowing Purple Path Ribbon */}
+      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[8, 0.12]} />
+        <meshStandardMaterial color="#6d28d9" emissive="#6d28d9" emissiveIntensity={0.35} />
+      </mesh>
+      {[-2.2, -0.7, 0.8, 2.3].map((x, idx) => (
+        <group key={x} position={[x, 0.45, -0.6]}>
+          <mesh castShadow rotation={[0, 0, Math.PI / 4]}>
+            <boxGeometry args={[0.35, 0.35, 0.08]} />
+            <meshStandardMaterial
+              color={idx === 3 ? "#a3e635" : idx === 2 ? "#ec4899" : "#6d28d9"}
+              roughness={0.3}
+            />
+          </mesh>
+          <mesh position={[0, -0.28, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.36, 10]} />
+            <meshStandardMaterial color="#94a3b8" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+  const seatRef = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!seatRef.current) return;
+    seatRef.current.rotation.y = THREE.MathUtils.lerp(
+      seatRef.current.rotation.y,
+      cursor.current.x * 0.12,
+      0.06
+    );
+  });
+  return (
+    <group ref={seatRef} position={[0, -0.58, 0]}>
+      <RoundedBox castShadow receiveShadow args={[1.65, 0.58, 1.45]} radius={0.2}>
+        <meshStandardMaterial color="#a3e635" roughness={0.35} />
+      </RoundedBox>
+    </group>
+  );
+}
+
+function StageRig({
+  chapter,
+  avatarGlbUrl,
+  cursor,
+}: {
+  chapter: CharacterChapter;
+  avatarGlbUrl: string | null;
+  cursor: React.MutableRefObject<CursorRef>;
+}) {
+  const stageGroup = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    // Smooth camera & character horizontal placement per chapter (matching screencast framing)
+    const targetCharX =
+      chapter === "hero"
+        ? -0.25
+        : chapter === "about"
+        ? -0.95
+        : chapter === "crafts" || chapter === "research"
+        ? -0.35
+        : chapter === "work"
+        ? -1.45
+        : chapter === "path"
+        ? -0.9
+        : 1.05; // contact sits on right
+
+    if (stageGroup.current) {
+      stageGroup.current.position.x = THREE.MathUtils.lerp(
+        stageGroup.current.position.x,
+        targetCharX,
+        0.08
+      );
+    }
+
+    // Subtle pointer camera parallax
+    state.camera.position.x = THREE.MathUtils.lerp(
+      state.camera.position.x,
+      cursor.current.x * 0.25,
+      0.05
+    );
+    state.camera.position.y = THREE.MathUtils.lerp(
+      state.camera.position.y,
+      0.45 + cursor.current.y * 0.15,
+      0.05
+    );
+    state.camera.lookAt(0, 0.1, 0);
+  });
+
+  return (
+    <group ref={stageGroup}>
+      <Suspense
+        fallback={
+          <Html center>
+            <span className="font-mono text-xs text-ink-muted">Loading 3D...</span>
+          </Html>
+        }
+      >
+        {avatarGlbUrl ? (
+          <DracoCustomAvatar
+            url={avatarGlbUrl}
+            cursor={cursor}
+            chapter={chapter}
+          />
+        ) : (
+          <ScholarCharacter3D chapter={chapter} cursor={cursor} />
+        )}
+      </Suspense>
+
+      {chapter === "hero" && <HeroProps cursor={cursor} />}
+      {chapter === "about" && <AboutDeskProps />}
+      {chapter === "crafts" && <CraftsProps cursor={cursor} />}
+      {chapter === "research" && <ResearchProps cursor={cursor} />}
+      {chapter === "path" && <PathProps />}
+      {chapter === "contact" && <ContactProps cursor={cursor} />}
+    </group>
+  );
+}
+
+export function Home3DStage({
+  chapter,
+  avatarGlbUrl,
+  atmosphere,
+}: {
+  chapter: CharacterChapter;
+  avatarGlbUrl: string | null;
+  atmosphere: StudioAtmosphere;
+}) {
+  const cursor = useGlobalCursor();
+  const [webglOk, setWebglOk] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setWebglOk(isWebGLAvailable());
+  }, []);
+
+  const bgColor =
+    atmosphere === "night"
+      ? "#0c0f14"
+      : atmosphere === "dusk"
+      ? "#e4dfd7"
+      : "#f3f2ee";
+
+  const fallback = (
+    <div className="flex h-full w-full items-center justify-center">
+      <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
+        AC
+      </div>
+    </div>
+  );
+
+  if (webglOk === false) return fallback;
+
+  return (
+    <WebGLErrorBoundary fallback={fallback}>
+      <Canvas
+        shadows
+        dpr={[1, 1.75]}
+        camera={{ position: [0, 0.45, 4.6], fov: 40 }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+      >
+        <color attach="background" args={[bgColor]} />
+        <ambientLight intensity={atmosphere === "night" ? 0.65 : 0.95} />
+        <directionalLight
+          castShadow
+          position={[4, 6, 4]}
+          intensity={atmosphere === "night" ? 1.1 : 1.45}
+          shadow-mapSize={[1024, 1024]}
+        />
+        <pointLight
+          position={[-4, 2, 3]}
+          intensity={0.55}
+          color={atmosphere === "night" ? "#67b7dc" : "#a78bfa"}
+        />
+
+        <StageRig
+          chapter={chapter}
+          avatarGlbUrl={avatarGlbUrl}
+          cursor={cursor}
+        />
+
+        <ContactShadows
+          position={[0, -1.04, 0]}
+          opacity={atmosphere === "night" ? 0.45 : 0.25}
+          scale={10}
+          blur={2.4}
+          far={4}
+        />
+      </Canvas>
+    </WebGLErrorBoundary>
+  );
+}
