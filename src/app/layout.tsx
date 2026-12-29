@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, Newsreader, JetBrains_Mono } from "next/font/google";
+import {
+  Inter,
+  Newsreader,
+  JetBrains_Mono,
+  Caveat,
+  Inter_Tight,
+} from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
@@ -27,6 +33,20 @@ const newsreader = Newsreader({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  display: "swap",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-caveat",
+  display: "swap",
+});
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-tight",
   display: "swap",
 });
 
@@ -72,7 +92,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable} ${caveat.variable} ${interTight.variable}`}
     >
       <body className="min-h-screen bg-bg text-ink antialiased">
         <PortfolioProvider

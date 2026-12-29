@@ -376,31 +376,6 @@ function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) 
   );
 }
 
-function HorizonProps() {
-  return (
-    <group position={[0, -1.0, 0]}>
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[7.5, 0.1]} />
-        <meshStandardMaterial
-          color="#1e4d6b"
-          emissive="#67b7dc"
-          emissiveIntensity={0.35}
-        />
-      </mesh>
-      {/* Horizon Gate Arch ahead */}
-      <group position={[1.85, 0.75, -0.4]} rotation={[0, -0.4, 0]}>
-        <mesh castShadow>
-          <torusGeometry args={[0.68, 0.04, 14, 48, Math.PI]} />
-          <meshStandardMaterial color="#b45309" metalness={0.6} roughness={0.3} />
-        </mesh>
-        <Text position={[0, 0.82, 0]} fontSize={0.12} color="#1e4d6b">
-          PHD 2027
-        </Text>
-      </group>
-    </group>
-  );
-}
-
 function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
   const ringRef = useRef<THREE.Mesh>(null);
   useFrame((state) => {
@@ -620,8 +595,6 @@ function StageRig({
       ? -0.95
       : chapter === "work"
       ? -1.3
-      : chapter === "horizon"
-      ? -1.05
       : 1.05;
 
     if (stageGroup.current) {
@@ -681,7 +654,6 @@ function StageRig({
       {chapter === "about" && <AboutDeskProps />}
       {chapter === "crafts" && <CraftsProps cursor={cursor} />}
       <PushedBookshelf pushStateRef={pushStateRef} active={isPushActive} />
-      {chapter === "horizon" && <HorizonProps />}
       {chapter === "contact" && <ContactProps cursor={cursor} />}
     </group>
   );

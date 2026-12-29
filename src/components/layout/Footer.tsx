@@ -22,7 +22,9 @@ export function Footer({ profile }: { profile: ProfileSettings }) {
 
   if (
     pathname?.startsWith("/admin") ||
-    (pathname === "/" && viewMode === "3d" && !prefersReducedMotion)
+    ((pathname === "/" || pathname === "/projects") &&
+      viewMode === "3d" &&
+      !prefersReducedMotion)
   ) {
     return null;
   }

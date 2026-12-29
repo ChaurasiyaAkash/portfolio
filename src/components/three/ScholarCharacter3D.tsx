@@ -10,7 +10,6 @@ export type CharacterChapter =
   | "about"
   | "crafts"
   | "work"
-  | "horizon"
   | "contact";
 
 export type AvatarActionName =
@@ -27,7 +26,6 @@ export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> 
   about: "explaining",
   crafts: "presenting",
   work: "push",
-  horizon: "running",
   contact: "communicate",
 };
 
@@ -457,7 +455,7 @@ export function ScholarCharacter3D({
         1 - Math.exp(-10 * delta)
       );
     }
-    if (leftLegRef.current && rightLegRef.current && chapter === "horizon") {
+    if (leftLegRef.current && rightLegRef.current && chapter === "work") {
       const stride = Math.sin(t * 5.2) * 0.48;
       leftLegRef.current.rotation.x = stride;
       rightLegRef.current.rotation.x = -stride;

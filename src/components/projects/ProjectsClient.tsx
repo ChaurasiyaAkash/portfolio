@@ -2,13 +2,45 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ExternalLink, FileText, Github, PlayCircle, Wrench, Hammer, CheckCircle2 } from "lucide-react";
-import type { ProjectItem } from "@/types/portfolio";
+import dynamic from "next/dynamic";
+import {
+  ExternalLink,
+  FileText,
+  Github,
+  PlayCircle,
+  Wrench,
+  Hammer,
+  CheckCircle2,
+} from "lucide-react";
+import type { ProjectItem, PublicationItem } from "@/types/portfolio";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { buildArchiveBooks } from "@/lib/projects/archiveBooks";
+
+const FolioProjectsArchive = dynamic(
+  () =>
+    import("@/components/projects/FolioProjectsArchive").then(
+      (mod) => mod.FolioProjectsArchive
+    ),
+  { ssr: false }
+);
 
 type FilterKey = "all" | "running" | "completed" | "tools";
 
-export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
+export function ProjectsClient({
+  projects,
+  publications = [],
+}: {
+  projects: ProjectItem[];
+  publications?: PublicationItem[];
+}) {
+  const { viewMode, prefersReducedMotion } = usePortfolio();
+  const show3D = viewMode === "3d" && !prefersReducedMotion;
   const [filter, setFilter] = useState<FilterKey>("all");
+
+  if (show3D) {
+    const books = buildArchiveBooks(projects, publications);
+    return <FolioProjectsArchive books={books} />;
+  }
 
   const filtered = projects.filter((p) => {
     if (filter === "all") return true;
@@ -148,7 +180,20 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
   );
 
   return (
-    <div className="space-y-10">
+    <div className="mx-auto max-w-6xl space-y-10 px-4 py-12 sm:px-6 lg:py-16">
+      <header className="max-w-3xl space-y-3">
+        <p className="font-mono text-xs uppercase tracking-widest text-accent">
+          The Workshop
+        </p>
+        <h1 className="font-editorial text-4xl font-semibold text-ink">
+          Public Build Log
+        </h1>
+        <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
+          Active tools on the build bench alongside shipped research workflows
+          and public repositories.
+        </p>
+      </header>
+
       <div className="flex flex-wrap gap-2">
         {filters.map((item) => (
           <button
