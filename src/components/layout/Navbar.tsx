@@ -61,9 +61,12 @@ export function Navbar({ name }: { name: string }) {
           href="/"
           className="flex items-center gap-2.5 font-semibold tracking-tight text-ink"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white dark:text-slate-950">
-            AC
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/ac-logo.jpg"
+            alt={`${name} monogram logo`}
+            className="h-9 w-9 rounded-lg border border-border object-cover shadow-sm"
+          />
           <span className="font-editorial text-lg">{name}</span>
         </Link>
 

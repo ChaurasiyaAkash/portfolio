@@ -13,6 +13,7 @@ import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AdminPreviewBar } from "@/components/layout/AdminPreviewBar";
+import { GlobalPixelBackground } from "@/components/layout/GlobalPixelBackground";
 import {
   getAdminPreviewState,
   getPortfolioSnapshot,
@@ -70,6 +71,11 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${snapshot.profile.name}`,
     },
     description: snapshot.profile.seo_meta.description,
+    icons: {
+      icon: "/images/ac-logo.jpg",
+      shortcut: "/images/ac-logo.jpg",
+      apple: "/images/ac-logo.jpg",
+    },
     openGraph: {
       title: snapshot.profile.seo_meta.title_suffix,
       description: snapshot.profile.seo_meta.description,
@@ -107,6 +113,7 @@ export default async function RootLayout({
           enable3D={snapshot.profile.feature_flags.enable3D}
           defaultAcademic={snapshot.profile.feature_flags.showQuickAcademicDefault}
         >
+          <GlobalPixelBackground />
           {isAdmin && (
             <AdminPreviewBar initialPreviewHidden={previewHidden} />
           )}

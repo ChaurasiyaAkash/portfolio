@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import * as THREE from "three";
+import { InteractivePixelBackdrop } from "@/components/home/InteractivePixelBackdrop";
 import {
   ArrowLeft,
   ArrowRight,
@@ -609,9 +610,9 @@ export function FolioProjectsArchive({
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
     });
-    renderer.setClearColor(0x000000, 1);
+    renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -1251,15 +1252,16 @@ export function FolioProjectsArchive({
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] w-full overflow-x-hidden bg-black text-white select-none">
-      {/* Fixed Full-Viewport 3D WebGL Stage */}
+      {/* Fixed Full-Viewport 3D WebGL Stage + Interactive Pixel Backdrop */}
       <div
         ref={containerRef}
         className="fixed inset-x-0 top-16 bottom-0 z-0 overflow-hidden bg-black"
       >
+        <InteractivePixelBackdrop atmosphere="night" chapter="work" />
         <canvas
           ref={canvasRef}
           aria-label="Interactive 3D project and paper book archive. Scroll, drag, or use arrow keys to browse; click the active book to inspect or open."
-          className="h-full w-full touch-none outline-none"
+          className="relative z-10 h-full w-full touch-none outline-none"
         />
       </div>
 

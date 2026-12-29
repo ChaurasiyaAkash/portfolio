@@ -58,14 +58,23 @@ export function useGlobalCursor(): React.MutableRefObject<CursorRef> {
   return cursor;
 }
 
-type BoneKey = "hips" | "head" | "neck" | "spine" | "leftEye" | "rightEye" | "leftHand" | "rightHand";
+type BoneKey =
+  | "hips"
+  | "spine"
+  | "chest"
+  | "neck"
+  | "head"
+  | "leftEye"
+  | "rightEye"
+  | "leftHand"
+  | "rightHand";
 
 export function DracoCustomAvatar({
   url,
   cursor,
   chapter,
   pushStateRef,
-  isMobile = false,
+  isMobile: _isMobile = false,
 }: {
   url: string;
   cursor: React.MutableRefObject<CursorRef>;
@@ -73,13 +82,15 @@ export function DracoCustomAvatar({
   pushStateRef?: React.MutableRefObject<PushState>;
   isMobile?: boolean;
 }) {
+  void _isMobile;
   const gltf = useGLTF(url, true);
   const rootRef = useRef<THREE.Group>(null);
   const bonesRef = useRef<Record<BoneKey, THREE.Object3D | null>>({
     hips: null,
-    head: null,
-    neck: null,
     spine: null,
+    chest: null,
+    neck: null,
+    head: null,
     leftEye: null,
     rightEye: null,
     leftHand: null,
@@ -87,9 +98,10 @@ export function DracoCustomAvatar({
   });
   const restQuatsRef = useRef<Record<BoneKey, THREE.Quaternion>>({
     hips: new THREE.Quaternion(),
-    head: new THREE.Quaternion(),
-    neck: new THREE.Quaternion(),
     spine: new THREE.Quaternion(),
+    chest: new THREE.Quaternion(),
+    neck: new THREE.Quaternion(),
+    head: new THREE.Quaternion(),
     leftEye: new THREE.Quaternion(),
     rightEye: new THREE.Quaternion(),
     leftHand: new THREE.Quaternion(),
@@ -97,8 +109,22 @@ export function DracoCustomAvatar({
   });
 
   const clipTargetsRef = useRef<Record<string, Set<string>>>({});
-  const tmpVecL = useMemo(() => new THREE.Vector3(), []);
-  const tmpVecR = useMemo(() => new THREE.Vector3(), []);
+  const tmp = useMemo(
+    () => ({
+      vecL: new THREE.Vector3(),
+      vecR: new THREE.Vector3(),
+      rootQuat: new THREE.Quaternion(),
+      charUp: new THREE.Vector3(),
+      charRight: new THREE.Vector3(),
+      qParentWorld: new THREE.Quaternion(),
+      qParentInv: new THREE.Quaternion(),
+      qYaw: new THREE.Quaternion(),
+      qPitch: new THREE.Quaternion(),
+      qDelta: new THREE.Quaternion(),
+      qLocalDelta: new THREE.Quaternion(),
+    }),
+    []
+  );
 
   const mixer = useMemo(() => new THREE.AnimationMixer(gltf.scene), [gltf.scene]);
   const actionsMap = useRef<Record<string, THREE.AnimationAction>>({});
@@ -106,11 +132,9 @@ export function DracoCustomAvatar({
 
   // State machine:
   // 1) Chapter animation plays completely unaffected by mouse until finished
-  // 2) After finished, if mouse moves away from character, character walks toward mouse!
+  // 2) After finished, character looks smoothly toward cursor with coordinated full-body posture
   const animFinishedRef = useRef(false);
-  const walkModeRef = useRef<"chapter" | "walking" | "arrived">("chapter");
-  const walkPosRef = useRef({ x: 0, z: 0, yaw: 0 });
-  const finishPointerSnapshotRef = useRef({ x: 0, y: 0 });
+  const lookStateRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const findBone = (pattern: RegExp): THREE.Object3D | null => {
@@ -129,9 +153,10 @@ export function DracoCustomAvatar({
 
     const bones: Record<BoneKey, THREE.Object3D | null> = {
       hips: findBone(/(^|[:_])hips$/i),
-      head: findBone(/(^|[:_])head$/i),
+      spine: findBone(/(^|[:_])spine$/i),
+      chest: findBone(/spine2|upperchest|chest|spine1/i),
       neck: findBone(/(^|[:_])neck$/i),
-      spine: findBone(/spine2|upperchest|chest/i) ?? findBone(/(^|[:_])spine$/i),
+      head: findBone(/(^|[:_])head$/i),
       leftEye: findBone(/lefteye|eye_l/i),
       rightEye: findBone(/righteye|eye_r/i),
       leftHand: findBone(/(^|[:_])lefthand$/i),
@@ -170,26 +195,13 @@ export function DracoCustomAvatar({
       targetsByClip.presenting = new Set(targetsByClip.explaining);
     }
 
-    // Derive calm standing idle pose when arrived after walking
-    if (expClip) {
-      const idleClip = expClip.clone();
-      idleClip.name = "standIdle";
-      const idleAction = mixer.clipAction(idleClip);
-      map.standIdle = idleAction;
-      targetsByClip.standIdle = new Set(targetsByClip.explaining);
-    }
-
     actionsMap.current = map;
     clipTargetsRef.current = targetsByClip;
 
     const onFinished = (e: { action: THREE.AnimationAction }) => {
       const activeName = currentClipRef.current;
-      if (e.action === map[activeName] && walkModeRef.current === "chapter") {
+      if (e.action === map[activeName]) {
         animFinishedRef.current = true;
-        finishPointerSnapshotRef.current = {
-          x: cursor.current.x,
-          y: cursor.current.y,
-        };
       }
     };
     mixer.addEventListener("finished", onFinished);
@@ -198,7 +210,7 @@ export function DracoCustomAvatar({
       mixer.removeEventListener("finished", onFinished);
       mixer.stopAllAction();
     };
-  }, [gltf.scene, gltf.animations, mixer, cursor]);
+  }, [gltf.scene, gltf.animations, mixer]);
 
   const chapterClip = CHAPTER_DEFAULT_ACTION[chapter];
 
@@ -213,7 +225,6 @@ export function DracoCustomAvatar({
     if (!nextAction) return;
 
     animFinishedRef.current = false;
-    walkModeRef.current = "chapter";
 
     // Reset un-animated bones (including LeftEye/RightEye!) cleanly to natural rest pose
     (Object.keys(bonesRef.current) as BoneKey[]).forEach((k) => {
@@ -227,7 +238,7 @@ export function DracoCustomAvatar({
     if (nextKey === "presenting") {
       nextAction.time = Math.min(5.2, nextAction.getClip().duration * 0.4);
     }
-    // Play chapter animation once and hold final pose cleanly until finished
+    // Play chapter animation once and hold final pose cleanly
     nextAction.setLoop(THREE.LoopOnce, 1);
     nextAction.clampWhenFinished = true;
     nextAction.play();
@@ -240,30 +251,6 @@ export function DracoCustomAvatar({
 
     currentClipRef.current = nextKey;
   }, [chapterClip]);
-
-  const switchWalkClip = (targetName: string, loop: boolean, timeScale = 1) => {
-    const map = actionsMap.current;
-    const prevKey = currentClipRef.current;
-    const nextAction = map[targetName];
-    if (!nextAction || prevKey === targetName) return;
-
-    nextAction.reset();
-    nextAction.paused = false;
-    nextAction.timeScale = timeScale;
-    if (loop) {
-      nextAction.setLoop(THREE.LoopRepeat, Infinity);
-      nextAction.clampWhenFinished = false;
-    } else {
-      nextAction.setLoop(THREE.LoopOnce, 1);
-      nextAction.clampWhenFinished = true;
-    }
-    nextAction.play();
-
-    if (prevKey && map[prevKey]) {
-      map[prevKey]!.crossFadeTo(nextAction, 0.28, true);
-    }
-    currentClipRef.current = targetName;
-  };
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -283,15 +270,15 @@ export function DracoCustomAvatar({
     // Advance skeletal animation
     mixer.update(dt);
 
-    // Pin Hips horizontally inside local root so root motion stays aligned
+    // Pin Hips horizontally inside local root so root motion stays centered
     if (b.hips) {
       b.hips.position.x = 0;
       b.hips.position.z = 0;
     }
 
-    // Report hand midpoint & push progress for PushedBookshelf during 'work' chapter animation
+    // Report hand midpoint & push progress for PushedBookshelf during 'work' chapter
     if (pushStateRef) {
-      const isPush = activeClip === "push" && walkModeRef.current === "chapter";
+      const isPush = activeClip === "push" && !animFinishedRef.current;
       pushStateRef.current.active = chapter === "work";
       if (isPush) {
         const act = actionsMap.current.push;
@@ -303,11 +290,13 @@ export function DracoCustomAvatar({
         );
         const parentObj = rootRef.current?.parent;
         if (b.leftHand && b.rightHand && parentObj) {
-          b.leftHand.getWorldPosition(tmpVecL);
-          b.rightHand.getWorldPosition(tmpVecR);
-          parentObj.worldToLocal(tmpVecL);
-          parentObj.worldToLocal(tmpVecR);
-          pushStateRef.current.handMid.addVectors(tmpVecL, tmpVecR).multiplyScalar(0.5);
+          b.leftHand.getWorldPosition(tmp.vecL);
+          b.rightHand.getWorldPosition(tmp.vecR);
+          parentObj.worldToLocal(tmp.vecL);
+          parentObj.worldToLocal(tmp.vecR);
+          pushStateRef.current.handMid
+            .addVectors(tmp.vecL, tmp.vecR)
+            .multiplyScalar(0.5);
         }
       }
     }
@@ -319,70 +308,54 @@ export function DracoCustomAvatar({
         ? 0.55
         : 0;
 
-    // STATE A: Chapter animation still playing -> 100% UNAFFECTED by mouse movement!
-    if (!animFinishedRef.current) {
-      walkPosRef.current.x = THREE.MathUtils.lerp(walkPosRef.current.x, 0, 0.12);
-      walkPosRef.current.z = THREE.MathUtils.lerp(walkPosRef.current.z, 0, 0.12);
-      walkPosRef.current.yaw = THREE.MathUtils.lerp(
-        walkPosRef.current.yaw,
-        baseBodyYaw,
-        0.12
-      );
-    } else {
-      // STATE B: Animation has ended -> check if mouse moved away; walk toward mouse!
-      const mouseMovedAfterFinish =
-        cursor.current.hasMoved &&
-        Math.hypot(
-          cursor.current.x - finishPointerSnapshotRef.current.x,
-          cursor.current.y - finishPointerSnapshotRef.current.y
-        ) > 0.08;
+    // While chapter animation plays: zero cursor influence.
+    // Once finished: smoothly turn entire body (root + hips + spine + chest + neck + head) toward cursor.
+    const wantX = animFinishedRef.current && cursor.current.hasMoved ? cursor.current.x : 0;
+    const wantY = animFinishedRef.current && cursor.current.hasMoved ? cursor.current.y : 0;
+    const blend = 1 - Math.exp(-5.5 * dt);
+    lookStateRef.current.x = THREE.MathUtils.lerp(lookStateRef.current.x, wantX, blend);
+    lookStateRef.current.y = THREE.MathUtils.lerp(lookStateRef.current.y, wantY, blend);
 
-      if (mouseMovedAfterFinish || walkModeRef.current !== "chapter") {
-        // Map mouse screen coords to safe walkable local stage bounds (stay clear of desk/bookshelf)
-        const minX = isMobile ? -0.9 : chapter === "about" ? -0.3 : -1.2;
-        const maxX = isMobile ? 0.9 : chapter === "work" ? 0.35 : 1.5;
-        const targetX = THREE.MathUtils.clamp(cursor.current.x * 1.45, minX, maxX);
-        const targetZ = THREE.MathUtils.clamp(-cursor.current.y * 0.65, -0.55, 0.65);
-
-        const dx = targetX - walkPosRef.current.x;
-        const dz = targetZ - walkPosRef.current.z;
-        const dist = Math.hypot(dx, dz);
-
-        if (dist > 0.16) {
-          walkModeRef.current = "walking";
-          switchWalkClip("running", true, 0.72);
-
-          const step = Math.min(dist, 1.15 * dt);
-          walkPosRef.current.x += (dx / dist) * step;
-          walkPosRef.current.z += (dz / dist) * step;
-
-          const desiredYaw = Math.atan2(dx, dz);
-          // Shortest-angle yaw interpolation
-          let diff = desiredYaw - walkPosRef.current.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          walkPosRef.current.yaw += diff * Math.min(1, 10 * dt);
-        } else {
-          if (walkModeRef.current === "walking") {
-            walkModeRef.current = "arrived";
-            switchWalkClip("standIdle", false, 1);
-          }
-          // Turn gently to face camera/viewer upon arrival
-          let diff = 0 - walkPosRef.current.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          walkPosRef.current.yaw += diff * Math.min(1, 6 * dt);
-        }
-      }
-    }
+    const lx = lookStateRef.current.x;
+    const ly = lookStateRef.current.y;
 
     if (rootRef.current) {
-      rootRef.current.position.set(
-        walkPosRef.current.x,
-        -1.04,
-        walkPosRef.current.z
-      );
-      rootRef.current.rotation.y = walkPosRef.current.yaw;
+      rootRef.current.position.set(0, -1.04, 0);
+      rootRef.current.rotation.y = baseBodyYaw + lx * 0.34;
+      rootRef.current.rotation.x = -ly * 0.03;
+      rootRef.current.updateMatrixWorld(true);
+
+      if (Math.abs(lx) > 0.002 || Math.abs(ly) > 0.002) {
+        rootRef.current.getWorldQuaternion(tmp.rootQuat);
+        tmp.charUp.set(0, 1, 0).applyQuaternion(tmp.rootQuat).normalize();
+        tmp.charRight.set(1, 0, 0).applyQuaternion(tmp.rootQuat).normalize();
+
+        const applyWorldDelta = (
+          bone: THREE.Object3D | null,
+          yaw: number,
+          pitch: number
+        ) => {
+          if (!bone || !bone.parent) return;
+          bone.parent.getWorldQuaternion(tmp.qParentWorld);
+          tmp.qParentInv.copy(tmp.qParentWorld).invert();
+          tmp.qYaw.setFromAxisAngle(tmp.charUp, yaw);
+          tmp.qPitch.setFromAxisAngle(tmp.charRight, pitch);
+          tmp.qDelta.multiplyQuaternions(tmp.qYaw, tmp.qPitch);
+          tmp.qLocalDelta
+            .copy(tmp.qParentInv)
+            .multiply(tmp.qDelta)
+            .multiply(tmp.qParentWorld);
+          bone.quaternion.premultiply(tmp.qLocalDelta);
+          bone.updateMatrixWorld(true);
+        };
+
+        // Coordinated kinematic chain (pelvis -> lower spine -> upper chest -> neck -> head)
+        applyWorldDelta(b.hips, lx * 0.14, 0);
+        applyWorldDelta(b.spine, lx * 0.16, -ly * 0.08);
+        applyWorldDelta(b.chest, lx * 0.18, -ly * 0.09);
+        applyWorldDelta(b.neck, lx * 0.1, -ly * 0.09);
+        applyWorldDelta(b.head, lx * 0.16, -ly * 0.15);
+      }
     }
   });
 
