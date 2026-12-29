@@ -113,9 +113,8 @@ export function DracoCustomAvatar({
     () => ({
       vecL: new THREE.Vector3(),
       vecR: new THREE.Vector3(),
-      rootQuat: new THREE.Quaternion(),
-      charUp: new THREE.Vector3(),
-      charRight: new THREE.Vector3(),
+      worldUp: new THREE.Vector3(0, 1, 0),
+      facingRight: new THREE.Vector3(1, 0, 0),
       qParentWorld: new THREE.Quaternion(),
       qParentInv: new THREE.Quaternion(),
       qYaw: new THREE.Quaternion(),
@@ -154,7 +153,9 @@ export function DracoCustomAvatar({
     const bones: Record<BoneKey, THREE.Object3D | null> = {
       hips: findBone(/(^|[:_])hips$/i),
       spine: findBone(/(^|[:_])spine$/i),
-      chest: findBone(/spine2|upperchest|chest|spine1/i),
+      chest:
+        findBone(/(^|[:_])(spine2|upperchest|chest)$/i) ??
+        findBone(/(^|[:_])spine1$/i),
       neck: findBone(/(^|[:_])neck$/i),
       head: findBone(/(^|[:_])head$/i),
       leftEye: findBone(/lefteye|eye_l/i),
@@ -309,26 +310,28 @@ export function DracoCustomAvatar({
         : 0;
 
     // While chapter animation plays: zero cursor influence.
-    // Once finished: smoothly turn entire body (root + hips + spine + chest + neck + head) toward cursor.
+    // Once finished: smoothly look toward cursor using balanced full-body posture (no corkscrew twisting).
     const wantX = animFinishedRef.current && cursor.current.hasMoved ? cursor.current.x : 0;
     const wantY = animFinishedRef.current && cursor.current.hasMoved ? cursor.current.y : 0;
-    const blend = 1 - Math.exp(-5.5 * dt);
+    const blend = 1 - Math.exp(-4.2 * dt);
     lookStateRef.current.x = THREE.MathUtils.lerp(lookStateRef.current.x, wantX, blend);
     lookStateRef.current.y = THREE.MathUtils.lerp(lookStateRef.current.y, wantY, blend);
 
-    const lx = lookStateRef.current.x;
-    const ly = lookStateRef.current.y;
+    const lx = THREE.MathUtils.clamp(lookStateRef.current.x, -1, 1);
+    const ly = THREE.MathUtils.clamp(lookStateRef.current.y, -1, 1);
 
     if (rootRef.current) {
       rootRef.current.position.set(0, -1.04, 0);
-      rootRef.current.rotation.y = baseBodyYaw + lx * 0.34;
-      rootRef.current.rotation.x = -ly * 0.03;
+      // Gentle root stance turn toward cursor (approx +-11.5 deg), zero root forward/back tilt
+      const totalRootYaw = baseBodyYaw + lx * 0.2;
+      rootRef.current.rotation.set(0, totalRootYaw, 0);
       rootRef.current.updateMatrixWorld(true);
 
       if (Math.abs(lx) > 0.002 || Math.abs(ly) > 0.002) {
-        rootRef.current.getWorldQuaternion(tmp.rootQuat);
-        tmp.charUp.set(0, 1, 0).applyQuaternion(tmp.rootQuat).normalize();
-        tmp.charRight.set(1, 0, 0).applyQuaternion(tmp.rootQuat).normalize();
+        // Horizontal right axis derived strictly from character world yaw (immune to bone local axes)
+        tmp.facingRight
+          .set(Math.cos(totalRootYaw), 0, -Math.sin(totalRootYaw))
+          .normalize();
 
         const applyWorldDelta = (
           bone: THREE.Object3D | null,
@@ -338,8 +341,9 @@ export function DracoCustomAvatar({
           if (!bone || !bone.parent) return;
           bone.parent.getWorldQuaternion(tmp.qParentWorld);
           tmp.qParentInv.copy(tmp.qParentWorld).invert();
-          tmp.qYaw.setFromAxisAngle(tmp.charUp, yaw);
-          tmp.qPitch.setFromAxisAngle(tmp.charRight, pitch);
+
+          tmp.qYaw.setFromAxisAngle(tmp.worldUp, yaw);
+          tmp.qPitch.setFromAxisAngle(tmp.facingRight, pitch);
           tmp.qDelta.multiplyQuaternions(tmp.qYaw, tmp.qPitch);
           tmp.qLocalDelta
             .copy(tmp.qParentInv)
@@ -349,12 +353,11 @@ export function DracoCustomAvatar({
           bone.updateMatrixWorld(true);
         };
 
-        // Coordinated kinematic chain (pelvis -> lower spine -> upper chest -> neck -> head)
-        applyWorldDelta(b.hips, lx * 0.14, 0);
-        applyWorldDelta(b.spine, lx * 0.16, -ly * 0.08);
-        applyWorldDelta(b.chest, lx * 0.18, -ly * 0.09);
-        applyWorldDelta(b.neck, lx * 0.1, -ly * 0.09);
-        applyWorldDelta(b.head, lx * 0.16, -ly * 0.15);
+        // Balanced kinematic chain: stable hips + subtle spine/chest weight shift + natural neck/head look
+        applyWorldDelta(b.spine, lx * 0.06, -ly * 0.025);
+        applyWorldDelta(b.chest, lx * 0.08, -ly * 0.03);
+        applyWorldDelta(b.neck, lx * 0.07, -ly * 0.045);
+        applyWorldDelta(b.head, lx * 0.14, -ly * 0.08);
       }
     }
   });
