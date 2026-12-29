@@ -5,6 +5,7 @@ import {
   JetBrains_Mono,
   Caveat,
   Inter_Tight,
+  Rubik,
 } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -50,6 +51,13 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
+const rubik = Rubik({
+  subsets: ["latin"],
+  weight: ["500", "800"],
+  variable: "--font-rubik",
+  display: "swap",
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const snapshot = await getPortfolioSnapshot({ includeHidden: false });
   const siteUrl =
@@ -92,7 +100,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable} ${caveat.variable} ${interTight.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable} ${caveat.variable} ${interTight.variable} ${rubik.variable}`}
     >
       <body className="min-h-screen bg-bg text-ink antialiased">
         <PortfolioProvider

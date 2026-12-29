@@ -7,7 +7,6 @@ import {
   FileText,
   GraduationCap,
   Layers,
-  MapPin,
   Sparkles,
 } from "lucide-react";
 import {
@@ -15,6 +14,7 @@ import {
   getPortfolioSnapshot,
 } from "@/lib/data/repository";
 import { AboutStudyDeskClient } from "@/components/about/AboutStudyDeskClient";
+import { AboutInkHero } from "@/components/about/AboutInkHero";
 
 export const metadata = {
   title: "About",
@@ -117,76 +117,54 @@ export default async function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-      {/* Visual Identity & Direction Hero */}
-      <section className="academic-card overflow-hidden p-6 sm:p-8">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center lg:col-span-6">
-            {snapshot.profile.avatar_fallback_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={snapshot.profile.avatar_fallback_url}
-                alt={snapshot.profile.name}
-                className="h-28 w-28 shrink-0 rounded-2xl border border-border object-cover shadow-sm"
-              />
-            )}
-            <div className="space-y-2">
-              <p className="font-mono text-xs uppercase tracking-widest text-accent">
-                Profile &amp; Direction
-              </p>
-              <h1 className="font-editorial text-3xl font-semibold text-ink sm:text-4xl">
-                {snapshot.profile.name}
-              </h1>
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <MapPin className="h-3.5 w-3.5 text-accent" />
-                {snapshot.profile.location} · Originally from Uttar Pradesh, India
-              </p>
-              <p className="font-editorial text-sm italic text-ink-muted">
-                &ldquo;{snapshot.profile.motto}&rdquo;
-              </p>
-            </div>
+    <div>
+      {/* Interactive WebGL2 Metaball Ink-Reveal About Hero */}
+      <AboutInkHero
+        name={snapshot.profile.name}
+        location={snapshot.profile.location}
+        motto={snapshot.profile.motto}
+        portraitUrl={snapshot.profile.avatar_fallback_url}
+      />
+
+      <div id="about-story" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+        {/* Visual Origin -> Present -> Horizon Flow (No GPAs/Timeline Duplication) */}
+        <section className="grid gap-4 sm:grid-cols-3">
+          <div className="academic-card p-5">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+              01 · Origin
+            </span>
+            <p className="mt-1 font-editorial text-lg font-semibold text-ink">
+              Uttar Pradesh · IT Foundations
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Grounded in software engineering, systems, and applied ML fundamentals.
+            </p>
           </div>
 
-          {/* Visual Origin -> Present -> Horizon Flow (No GPAs/Timeline Duplication) */}
-          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-6">
-            <div className="rounded-xl border border-border bg-surface-elevated p-4">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                01 · Origin
-              </span>
-              <p className="mt-1 font-editorial text-base font-semibold text-ink">
-                IT Foundations
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Grounded in software engineering, systems, and applied ML fundamentals.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface-elevated p-4">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                02 · Present
-              </span>
-              <p className="mt-1 font-editorial text-base font-semibold text-ink">
-                NIT Delhi CSE
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Postgraduate researcher, Deep Learning lab TA, and Ekta author.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-accent/40 bg-accent-soft/40 p-4">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                03 · Horizon
-              </span>
-              <p className="mt-1 font-editorial text-base font-semibold text-ink">
-                July 2027 PhD
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Seeking full-time doctoral research in trustworthy AI &amp; ITS.
-              </p>
-            </div>
+          <div className="academic-card p-5">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+              02 · Present
+            </span>
+            <p className="mt-1 font-editorial text-lg font-semibold text-ink">
+              New Delhi · NIT Delhi CSE
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Postgraduate researcher, Deep Learning lab TA, and Ekta author.
+            </p>
           </div>
-        </div>
-      </section>
+
+          <div className="academic-card border-accent/40 bg-accent-soft/40 p-5">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+              03 · Horizon
+            </span>
+            <p className="mt-1 font-editorial text-lg font-semibold text-ink">
+              July 2027 PhD
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Seeking full-time doctoral research in trustworthy AI &amp; ITS.
+            </p>
+          </div>
+        </section>
 
       {/* Interactive 3D Study Desk — Philosophy & Lens */}
       <section className="mt-12 space-y-4">
@@ -273,6 +251,7 @@ export default async function AboutPage() {
           })}
         </div>
       </section>
+      </div>
     </div>
   );
 }
