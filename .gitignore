@@ -18,3 +18,6 @@ next-env.d.ts
 
 # OS
 .DS_Store
+
+# Raw source photos (cropped portrait lives in public/images/)
+/photos/

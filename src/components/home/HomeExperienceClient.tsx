@@ -160,13 +160,25 @@ export function HomeExperienceClient({
     return (
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
         <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-medium text-accent">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Quick Academic View · July 2027 PhD Applicant</span>
+          <div className="flex items-center gap-4">
+            {snapshot.profile.avatar_fallback_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={snapshot.profile.avatar_fallback_url}
+                alt={snapshot.profile.name}
+                className="h-20 w-20 rounded-full border border-border object-cover shadow-sm"
+              />
+            )}
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-medium text-accent">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Quick Academic View · July 2027 PhD Applicant</span>
+              </div>
+              <h1 className="mt-2 font-editorial text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+                {snapshot.profile.name}
+              </h1>
+            </div>
           </div>
-          <h1 className="font-editorial text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            {snapshot.profile.name}
-          </h1>
           <p className="max-w-3xl text-lg font-medium text-ink-muted">
             {snapshot.profile.headline}
           </p>
@@ -220,6 +232,7 @@ export function HomeExperienceClient({
         <Home3DStage
           chapter={activeChapter}
           avatarGlbUrl={snapshot.profile.avatar_glb_url}
+          avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
           atmosphere={atmosphere}
         />
       </div>

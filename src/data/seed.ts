@@ -153,7 +153,7 @@ export const SEED_PORTFOLIO: PortfolioSnapshot = {
     location: "New Delhi, India",
     public_email: null,
     avatar_glb_url: null,
-    avatar_fallback_url: null,
+    avatar_fallback_url: "/images/akash-portrait.jpg",
     social_links: {
       github: "https://github.com/ChaurasiyaAkash",
       google_scholar: null,

@@ -440,10 +440,12 @@ function StageRig({
 export function Home3DStage({
   chapter,
   avatarGlbUrl,
+  avatarFallbackUrl,
   atmosphere,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
+  avatarFallbackUrl?: string | null;
   atmosphere: StudioAtmosphere;
 }) {
   const cursor = useGlobalCursor();
@@ -462,9 +464,18 @@ export function Home3DStage({
 
   const fallback = (
     <div className="flex h-full w-full items-center justify-center">
-      <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
-        AC
-      </div>
+      {avatarFallbackUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={avatarFallbackUrl}
+          alt="Akash Chaurasia"
+          className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
+        />
+      ) : (
+        <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
+          AC
+        </div>
+      )}
     </div>
   );
 
