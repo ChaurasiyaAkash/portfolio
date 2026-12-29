@@ -10,13 +10,12 @@ import {
   DracoCustomAvatar,
   ScholarCharacter3D,
   useGlobalCursor,
-  type AvatarActionName,
   type CharacterChapter,
   type CursorRef,
   type PushState,
 } from "@/components/three/ScholarCharacter3D";
 
-export type StudioAtmosphere = "day" | "dusk" | "night";
+export type StudioAtmosphere = "day" | "night";
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState(false);
@@ -29,9 +28,6 @@ function useIsMobileViewport(): boolean {
   return isMobile;
 }
 
-/**
- * Procedural warm walnut/oak wood-grain CanvasTexture for realistic bookshelf surfaces
- */
 function useWoodTexture() {
   return useMemo(() => {
     if (typeof document === "undefined") return null;
@@ -74,33 +70,15 @@ function FloatingBook({
   rotation,
   coverColor,
   title,
-  cursor,
 }: {
   position: [number, number, number];
   rotation: [number, number, number];
   coverColor: string;
   title: string;
-  cursor: React.MutableRefObject<CursorRef>;
 }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (!ref.current) return;
-    ref.current.rotation.y = THREE.MathUtils.lerp(
-      ref.current.rotation.y,
-      rotation[1] + cursor.current.x * 0.16,
-      0.06
-    );
-    ref.current.rotation.x = THREE.MathUtils.lerp(
-      ref.current.rotation.x,
-      rotation[0] - cursor.current.y * 0.1,
-      0.06
-    );
-  });
-
   return (
-    <Float speed={1.5} rotationIntensity={0.12} floatIntensity={0.3}>
-      <group ref={ref} position={position} rotation={rotation}>
-        {/* Hardcover Front & Back */}
+    <Float speed={1.5} rotationIntensity={0.12} floatIntensity={0.28}>
+      <group position={position} rotation={rotation}>
         <mesh castShadow position={[0, 0, 0.04]}>
           <boxGeometry args={[0.42, 0.56, 0.02]} />
           <meshStandardMaterial color={coverColor} roughness={0.45} />
@@ -109,12 +87,10 @@ function FloatingBook({
           <boxGeometry args={[0.42, 0.56, 0.02]} />
           <meshStandardMaterial color={coverColor} roughness={0.45} />
         </mesh>
-        {/* Spine */}
         <mesh castShadow position={[-0.2, 0, 0]}>
           <boxGeometry args={[0.03, 0.56, 0.1]} />
           <meshStandardMaterial color={coverColor} roughness={0.4} />
         </mesh>
-        {/* Cream Page Block */}
         <mesh position={[0.01, 0, 0]}>
           <boxGeometry args={[0.38, 0.52, 0.065]} />
           <meshStandardMaterial color="#f5f0e6" roughness={0.9} />
@@ -137,17 +113,13 @@ function FloatingBook({
 
 function FloatingNetworkCluster({
   position,
-  cursor,
 }: {
   position: [number, number, number];
-  cursor: React.MutableRefObject<CursorRef>;
 }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (!ref.current) return;
-    ref.current.rotation.y =
-      state.clock.elapsedTime * 0.25 + cursor.current.x * 0.25;
-    ref.current.rotation.x = cursor.current.y * 0.15;
+    ref.current.rotation.y = state.clock.elapsedTime * 0.25;
   });
 
   const nodes: [number, number, number][] = [
@@ -171,7 +143,6 @@ function FloatingNetworkCluster({
             />
           </mesh>
         ))}
-        {/* Connecting edges from core to outer nodes */}
         {nodes.slice(1).map((pos, idx) => {
           const v = new THREE.Vector3(...pos);
           const len = v.length();
@@ -181,11 +152,7 @@ function FloatingNetworkCluster({
             v.clone().normalize()
           );
           return (
-            <mesh
-              key={`e-${idx}`}
-              position={[mid.x, mid.y, mid.z]}
-              quaternion={q}
-            >
+            <mesh key={`e-${idx}`} position={[mid.x, mid.y, mid.z]} quaternion={q}>
               <cylinderGeometry args={[0.01, 0.01, len, 8]} />
               <meshStandardMaterial color="#94a3b8" metalness={0.3} />
             </mesh>
@@ -199,25 +166,13 @@ function FloatingNetworkCluster({
 function FloatingCodeSlate({
   position,
   rotation,
-  cursor,
 }: {
   position: [number, number, number];
   rotation: [number, number, number];
-  cursor: React.MutableRefObject<CursorRef>;
 }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (!ref.current) return;
-    ref.current.rotation.y = THREE.MathUtils.lerp(
-      ref.current.rotation.y,
-      rotation[1] + cursor.current.x * 0.14,
-      0.06
-    );
-  });
-
   return (
     <Float speed={1.4} floatIntensity={0.25}>
-      <group ref={ref} position={position} rotation={rotation}>
+      <group position={position} rotation={rotation}>
         <RoundedBox castShadow args={[0.64, 0.44, 0.04]} radius={0.04}>
           <meshStandardMaterial color="#1e293b" roughness={0.3} metalness={0.4} />
         </RoundedBox>
@@ -252,10 +207,9 @@ function FloatingCodeSlate({
   );
 }
 
-function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+function HeroProps() {
   return (
     <group>
-      {/* Sleek Circular Observatory Plinth under Akash's Feet (No Sofa Shapes) */}
       <group position={[0, -1.07, 0]}>
         <mesh receiveShadow>
           <cylinderGeometry args={[0.92, 0.98, 0.06, 48]} />
@@ -267,27 +221,23 @@ function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
         </mesh>
       </group>
 
-      {/* Meaningful Domain Props Floating Around Akash */}
       <FloatingBook
         position={[-1.45, 0.65, -0.55]}
         rotation={[0.15, 0.45, -0.1]}
         coverColor="#1e3a8a"
         title={"ML &\nMATH"}
-        cursor={cursor}
       />
       <FloatingBook
         position={[1.55, 0.15, -0.65]}
         rotation={[0.12, -0.45, 0.08]}
         coverColor="#7f1d1d"
         title={"AI\nSYSTEMS"}
-        cursor={cursor}
       />
       <FloatingCodeSlate
         position={[-1.35, 1.38, -1.05]}
         rotation={[0.15, 0.35, 0]}
-        cursor={cursor}
       />
-      <FloatingNetworkCluster position={[1.42, 1.08, -0.75]} cursor={cursor} />
+      <FloatingNetworkCluster position={[1.42, 1.08, -0.75]} />
     </group>
   );
 }
@@ -356,32 +306,29 @@ function AboutDeskProps() {
   );
 }
 
-function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+function CraftsProps() {
   return (
     <group>
       <FloatingCodeSlate
         position={[-1.05, 0.58, 0.12]}
         rotation={[0.08, 0.32, 0]}
-        cursor={cursor}
       />
-      <FloatingNetworkCluster position={[0.82, 0.86, -0.2]} cursor={cursor} />
+      <FloatingNetworkCluster position={[0.82, 0.86, -0.2]} />
       <FloatingBook
         position={[0.78, 0.05, 0.1]}
         rotation={[0.1, -0.35, 0.06]}
         coverColor="#0f766e"
         title={"EKTA\nNOTES"}
-        cursor={cursor}
       />
     </group>
   );
 }
 
-function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
+function ContactProps() {
   const ringRef = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (!ringRef.current) return;
     ringRef.current.rotation.z = state.clock.elapsedTime * 0.35;
-    ringRef.current.rotation.y = cursor.current.x * 0.18;
   });
   return (
     <group position={[0, -1.07, 0]}>
@@ -561,15 +508,11 @@ function PushedBookshelf({
 function StageRig({
   chapter,
   avatarGlbUrl,
-  actionOverride,
-  isScrolling,
   isMobile,
   cursor,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
-  actionOverride?: AvatarActionName | null;
-  isScrolling: boolean;
   isMobile: boolean;
   cursor: React.MutableRefObject<CursorRef>;
 }) {
@@ -579,8 +522,6 @@ function StageRig({
     progress: 0,
     handMid: new THREE.Vector3(0.18, -0.05, 0.35),
   });
-  const isPushActive =
-    actionOverride === "push" || (!actionOverride && chapter === "work");
 
   useFrame((state) => {
     const targetCharX = isMobile
@@ -588,10 +529,8 @@ function StageRig({
         ? -0.35
         : 0
       : chapter === "hero"
-      ? -0.25
-      : chapter === "about"
-      ? -0.95
-      : chapter === "crafts"
+      ? -0.15
+      : chapter === "about" || chapter === "crafts"
       ? -0.95
       : chapter === "work"
       ? -1.3
@@ -605,19 +544,16 @@ function StageRig({
       );
     }
 
+    // Stable camera (zero mouse-triggered motion during animations)
     const baseCamY = isMobile ? 0.35 : 0.42;
     const baseCamZ = isMobile ? 5.65 : 4.45;
     const lookY = isMobile ? -0.68 : 0.02;
 
-    state.camera.position.x = THREE.MathUtils.lerp(
-      state.camera.position.x,
-      cursor.current.x * 0.18,
-      0.05
-    );
+    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, 0, 0.08);
     state.camera.position.y = THREE.MathUtils.lerp(
       state.camera.position.y,
-      baseCamY + cursor.current.y * 0.12,
-      0.05
+      baseCamY,
+      0.08
     );
     state.camera.position.z = THREE.MathUtils.lerp(
       state.camera.position.z,
@@ -641,20 +577,19 @@ function StageRig({
             url={avatarGlbUrl}
             cursor={cursor}
             chapter={chapter}
-            actionOverride={actionOverride}
-            isScrolling={isScrolling}
             pushStateRef={pushStateRef}
+            isMobile={isMobile}
           />
         ) : (
-          <ScholarCharacter3D chapter={chapter} cursor={cursor} />
+          <ScholarCharacter3D chapter={chapter} />
         )}
       </Suspense>
 
-      {chapter === "hero" && <HeroProps cursor={cursor} />}
+      {chapter === "hero" && <HeroProps />}
       {chapter === "about" && <AboutDeskProps />}
-      {chapter === "crafts" && <CraftsProps cursor={cursor} />}
-      <PushedBookshelf pushStateRef={pushStateRef} active={isPushActive} />
-      {chapter === "contact" && <ContactProps cursor={cursor} />}
+      {chapter === "crafts" && <CraftsProps />}
+      <PushedBookshelf pushStateRef={pushStateRef} active={chapter === "work"} />
+      {chapter === "contact" && <ContactProps />}
     </group>
   );
 }
@@ -663,15 +598,11 @@ export function Home3DStage({
   chapter,
   avatarGlbUrl,
   avatarFallbackUrl,
-  actionOverride,
-  isScrolling = false,
   atmosphere,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   avatarFallbackUrl?: string | null;
-  actionOverride?: AvatarActionName | null;
-  isScrolling?: boolean;
   atmosphere: StudioAtmosphere;
 }) {
   const cursor = useGlobalCursor();
@@ -682,12 +613,7 @@ export function Home3DStage({
     setWebglOk(isWebGLAvailable());
   }, []);
 
-  const bgColor =
-    atmosphere === "night"
-      ? "#0c0f14"
-      : atmosphere === "dusk"
-      ? "#e4dfd7"
-      : "#f3f2ee";
+  const bgColor = atmosphere === "night" ? "#0c0f14" : "#f3f2ee";
 
   const fallback = (
     <div className="flex h-full w-full items-center justify-center">
@@ -695,7 +621,7 @@ export function Home3DStage({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={avatarFallbackUrl}
-          alt="Akash Chaurasia"
+          alt="Akash Chaurasiya"
           className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
         />
       ) : (
@@ -733,8 +659,6 @@ export function Home3DStage({
         <StageRig
           chapter={chapter}
           avatarGlbUrl={avatarGlbUrl}
-          actionOverride={actionOverride}
-          isScrolling={isScrolling}
           isMobile={isMobile}
           cursor={cursor}
         />

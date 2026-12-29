@@ -4,20 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BookOpen,
-  FileDown,
-  Pause,
-  Play,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, BookOpen, FileDown, Pause, Play } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import type { PortfolioSnapshot } from "@/types/portfolio";
-import type {
-  AvatarActionName,
-  CharacterChapter,
-} from "@/components/three/ScholarCharacter3D";
+import type { CharacterChapter } from "@/components/three/ScholarCharacter3D";
 import type { StudioAtmosphere } from "@/components/home/Home3DStage";
 import {
   MaskLineText,
@@ -76,37 +66,12 @@ export function HomeExperienceClient({
   const show3D = viewMode === "3d" && !prefersReducedMotion;
 
   const [activeChapter, setActiveChapter] = useState<CharacterChapter>("hero");
-  const [atmosphere, setAtmosphere] = useState<StudioAtmosphere>(
-    theme === "dark" ? "night" : "day"
-  );
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
-  const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(
-    null
-  );
-  const [isScrolling, setIsScrolling] = useState(false);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
-  useEffect(() => {
-    setAtmosphere(theme === "dark" ? "night" : "day");
-  }, [theme]);
-
-  useEffect(() => {
-    if (!show3D) return;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    const onScroll = () => {
-      setIsScrolling(true);
-      if (timeoutId) clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => setIsScrolling(false), 320);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [show3D]);
-
+  // Automatically track chapter via scroll intersection (no manual buttons/selectors)
   useEffect(() => {
     if (!show3D) return;
     const observer = new IntersectionObserver(
@@ -188,10 +153,10 @@ export function HomeExperienceClient({
               About Me
             </Link>
             <Link
-              href="/research"
+              href="/projects"
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:border-accent"
             >
-              Research &amp; Papers
+              Projects
             </Link>
             <Link
               href="/cv"
@@ -206,7 +171,7 @@ export function HomeExperienceClient({
     );
   }
 
-  // Explicit high-contrast colors independent of global <html> dark class so Day/Dusk/Night always stays crystal readable
+  const atmosphere: StudioAtmosphere = theme === "dark" ? "night" : "day";
   const isNight = atmosphere === "night";
   const textTone = isNight ? "text-[#f8fafc]" : "text-[#0f172a]";
   const mutedTone = isNight ? "text-[#cbd5e1]" : "text-[#334155]";
@@ -236,13 +201,11 @@ export function HomeExperienceClient({
           chapter={activeChapter}
           avatarGlbUrl={snapshot.profile.avatar_glb_url}
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
-          actionOverride={actionOverride}
-          isScrolling={isScrolling}
           atmosphere={atmosphere}
         />
       </div>
 
-      {/* Scrollable Home Chapters with High-Contrast Cards & Section-Specific Typography */}
+      {/* Scrollable Home Chapters */}
       <div className="relative z-10 pb-24">
         {/* 1. HERO — Typewriter Letter-by-Letter */}
         <section
@@ -415,7 +378,7 @@ export function HomeExperienceClient({
                   href="/projects"
                   className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold ${primaryBtn}`}
                 >
-                  <span>Projects</span>
+                  <span>Projects 3D Archive</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
@@ -474,7 +437,7 @@ export function HomeExperienceClient({
         </section>
       </div>
 
-      {/* Persistent Bottom Chapter Scrubber */}
+      {/* Minimal Bottom Chapter Progress Rail (Zero Extra Buttons) */}
       <div
         className={`fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md ${
           isNight
@@ -482,7 +445,7 @@ export function HomeExperienceClient({
             : "border-[#cbd5e1] bg-white/92 text-[#0f172a]"
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
           <button
             type="button"
             onClick={() => setAutoTour((v) => !v)}
@@ -549,44 +512,6 @@ export function HomeExperienceClient({
                 </button>
               );
             })}
-          </div>
-
-          {/* Pose + Day/Dusk/Night Switcher */}
-          <div className="flex shrink-0 items-center gap-2">
-            <select
-              aria-label="Avatar action"
-              value={actionOverride ?? ""}
-              onChange={(e) =>
-                setActionOverride(
-                  (e.target.value || null) as AvatarActionName | null
-                )
-              }
-              className={`hidden rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold md:block ${secondaryBtn}`}
-            >
-              <option value="">Auto Pose</option>
-              <option value="landing">Landing (Hero)</option>
-              <option value="explaining">Explaining (About)</option>
-              <option value="presenting">Presenting (Crafts)</option>
-              <option value="push">Push Bookshelf (Work)</option>
-              <option value="communicate">Say Hi (Contact)</option>
-              <option value="running">Running</option>
-              <option value="pushups">Pushups</option>
-            </select>
-
-            <div className={`flex items-center gap-1 rounded-full border p-0.5 font-mono text-[10px] ${borderTone} ${isNight ? "bg-[#090d16]" : "bg-[#f1f5f9]"}`}>
-              {(["day", "dusk", "night"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setAtmosphere(mode)}
-                  className={`rounded-full px-2 py-1 font-bold uppercase transition-colors ${
-                    atmosphere === mode ? primaryBtn : mutedTone
-                  }`}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>

@@ -18,8 +18,7 @@ export type AvatarActionName =
   | "presenting"
   | "communicate"
   | "running"
-  | "push"
-  | "pushups";
+  | "push";
 
 export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> = {
   hero: "landing",
@@ -29,19 +28,20 @@ export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> 
   contact: "communicate",
 };
 
+export interface CursorRef {
+  x: number;
+  y: number;
+  hasMoved: boolean;
+}
+
 export interface PushState {
   active: boolean;
   progress: number;
   handMid: THREE.Vector3;
 }
 
-export interface CursorRef {
-  x: number;
-  y: number;
-}
-
 export function useGlobalCursor(): React.MutableRefObject<CursorRef> {
-  const cursor = useRef<CursorRef>({ x: 0, y: 0 });
+  const cursor = useRef<CursorRef>({ x: 0, y: 0, hasMoved: false });
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -49,6 +49,7 @@ export function useGlobalCursor(): React.MutableRefObject<CursorRef> {
       const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
       cursor.current.x = THREE.MathUtils.clamp(nx, -1, 1);
       cursor.current.y = THREE.MathUtils.clamp(ny, -1, 1);
+      cursor.current.hasMoved = true;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
@@ -57,30 +58,20 @@ export function useGlobalCursor(): React.MutableRefObject<CursorRef> {
   return cursor;
 }
 
-type BoneKey =
-  | "hips"
-  | "head"
-  | "neck"
-  | "spine"
-  | "leftEye"
-  | "rightEye"
-  | "leftHand"
-  | "rightHand";
+type BoneKey = "hips" | "head" | "neck" | "spine" | "leftEye" | "rightEye" | "leftHand" | "rightHand";
 
 export function DracoCustomAvatar({
   url,
   cursor,
   chapter,
-  actionOverride,
-  isScrolling = false,
   pushStateRef,
+  isMobile = false,
 }: {
   url: string;
   cursor: React.MutableRefObject<CursorRef>;
   chapter: CharacterChapter;
-  actionOverride?: AvatarActionName | null;
-  isScrolling?: boolean;
   pushStateRef?: React.MutableRefObject<PushState>;
+  isMobile?: boolean;
 }) {
   const gltf = useGLTF(url, true);
   const rootRef = useRef<THREE.Group>(null);
@@ -104,39 +95,22 @@ export function DracoCustomAvatar({
     leftHand: new THREE.Quaternion(),
     rightHand: new THREE.Quaternion(),
   });
-  const preLookRef = useRef<{
-    captured: boolean;
-    head: THREE.Quaternion;
-    leftEye: THREE.Quaternion;
-    rightEye: THREE.Quaternion;
-  }>({
-    captured: false,
-    head: new THREE.Quaternion(),
-    leftEye: new THREE.Quaternion(),
-    rightEye: new THREE.Quaternion(),
-  });
 
   const clipTargetsRef = useRef<Record<string, Set<string>>>({});
-  const lookSmooth = useRef({ x: 0, y: 0 });
-
-  // Reusable math objects (zero allocations in useFrame)
-  const worldUp = useMemo(() => new THREE.Vector3(0, 1, 0), []);
-  const worldRight = useMemo(() => new THREE.Vector3(1, 0, 0), []);
-  const qYaw = useMemo(() => new THREE.Quaternion(), []);
-  const qPitch = useMemo(() => new THREE.Quaternion(), []);
-  const qWorldDelta = useMemo(() => new THREE.Quaternion(), []);
-  const qParentWorld = useMemo(() => new THREE.Quaternion(), []);
-  const qParentInv = useMemo(() => new THREE.Quaternion(), []);
-  const qLocalDelta = useMemo(() => new THREE.Quaternion(), []);
-  const tmpEuler = useMemo(() => new THREE.Euler(0, 0, 0, "YXZ"), []);
-  const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
   const tmpVecL = useMemo(() => new THREE.Vector3(), []);
   const tmpVecR = useMemo(() => new THREE.Vector3(), []);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(gltf.scene), [gltf.scene]);
   const actionsMap = useRef<Record<string, THREE.AnimationAction>>({});
-  const currentActionRef = useRef<string | null>(null);
-  const activeClipNameRef = useRef<string>("landing");
+  const currentClipRef = useRef<string>("landing");
+
+  // State machine:
+  // 1) Chapter animation plays completely unaffected by mouse until finished
+  // 2) After finished, if mouse moves away from character, character walks toward mouse!
+  const animFinishedRef = useRef(false);
+  const walkModeRef = useRef<"chapter" | "walking" | "arrived">("chapter");
+  const walkPosRef = useRef({ x: 0, z: 0, yaw: 0 });
+  const finishPointerSnapshotRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const findBone = (pattern: RegExp): THREE.Object3D | null => {
@@ -185,7 +159,7 @@ export function DracoCustomAvatar({
       targetsByClip[clip.name] = targetSet;
     }
 
-    // Derive a dedicated calm 'presenting' clip for CRAFTS from the latter half of 'explaining'
+    // Derive calm 'presenting' clip for CRAFTS from explaining
     const expClip = gltf.animations.find((c) => c.name === "explaining");
     if (expClip) {
       const presentClip = expClip.clone();
@@ -196,120 +170,129 @@ export function DracoCustomAvatar({
       targetsByClip.presenting = new Set(targetsByClip.explaining);
     }
 
+    // Derive calm standing idle pose when arrived after walking
+    if (expClip) {
+      const idleClip = expClip.clone();
+      idleClip.name = "standIdle";
+      const idleAction = mixer.clipAction(idleClip);
+      map.standIdle = idleAction;
+      targetsByClip.standIdle = new Set(targetsByClip.explaining);
+    }
+
     actionsMap.current = map;
     clipTargetsRef.current = targetsByClip;
-    preLookRef.current.captured = false;
+
+    const onFinished = (e: { action: THREE.AnimationAction }) => {
+      const activeName = currentClipRef.current;
+      if (e.action === map[activeName] && walkModeRef.current === "chapter") {
+        animFinishedRef.current = true;
+        finishPointerSnapshotRef.current = {
+          x: cursor.current.x,
+          y: cursor.current.y,
+        };
+      }
+    };
+    mixer.addEventListener("finished", onFinished);
 
     return () => {
+      mixer.removeEventListener("finished", onFinished);
       mixer.stopAllAction();
     };
-  }, [gltf.scene, gltf.animations, mixer]);
+  }, [gltf.scene, gltf.animations, mixer, cursor]);
 
-  const desiredAction: AvatarActionName =
-    actionOverride ?? CHAPTER_DEFAULT_ACTION[chapter];
+  const chapterClip = CHAPTER_DEFAULT_ACTION[chapter];
 
-  // Switch animation cleanly on scroll/chapter change and hold final pose when not scrolling
+  // Switch animation strictly when chapter changes (on scroll)
   useEffect(() => {
     const map = actionsMap.current;
-    const nextKey = map[desiredAction]
-      ? desiredAction
-      : Object.keys(map)[0] ?? null;
+    const nextKey = map[chapterClip] ? chapterClip : Object.keys(map)[0] ?? null;
     if (!nextKey) return;
 
-    const prevKey = currentActionRef.current;
+    const prevKey = currentClipRef.current;
     const nextAction = map[nextKey];
     if (!nextAction) return;
 
-    // If user keeps scrolling while on 'running' (horizon), allow smooth loop until scroll stops
-    const shouldLoop =
-      (nextKey === "running" && isScrolling) || Boolean(actionOverride);
+    animFinishedRef.current = false;
+    walkModeRef.current = "chapter";
 
-    if (prevKey === nextKey) {
-      if (nextKey === "running" && !actionOverride) {
-        if (isScrolling) {
-          nextAction.setLoop(THREE.LoopRepeat, Infinity);
-          nextAction.paused = false;
-          if (!nextAction.isRunning()) {
-            nextAction.reset().play();
-          }
-        } else {
-          // Finish current stride and pause on last step when user stops scrolling
-          nextAction.setLoop(THREE.LoopOnce, 1);
-          nextAction.clampWhenFinished = true;
-        }
-      }
-      return;
-    }
-
-    // Clear preLook snapshot before switching clip
-    preLookRef.current.captured = false;
+    // Reset un-animated bones (including LeftEye/RightEye!) cleanly to natural rest pose
     (Object.keys(bonesRef.current) as BoneKey[]).forEach((k) => {
       const b = bonesRef.current[k];
       if (b) b.quaternion.copy(restQuatsRef.current[k]);
     });
 
     nextAction.reset();
+    nextAction.paused = false;
+    nextAction.timeScale = nextKey === "presenting" ? 0.85 : 1;
     if (nextKey === "presenting") {
-      // Start at a distinct calm presenting gesture segment
       nextAction.time = Math.min(5.2, nextAction.getClip().duration * 0.4);
     }
+    // Play chapter animation once and hold final pose cleanly until finished
+    nextAction.setLoop(THREE.LoopOnce, 1);
+    nextAction.clampWhenFinished = true;
+    nextAction.play();
+
+    if (prevKey && prevKey !== nextKey && map[prevKey]) {
+      map[prevKey]!.crossFadeTo(nextAction, 0.4, true);
+    } else {
+      nextAction.fadeIn(0.25);
+    }
+
+    currentClipRef.current = nextKey;
+  }, [chapterClip]);
+
+  const switchWalkClip = (targetName: string, loop: boolean, timeScale = 1) => {
+    const map = actionsMap.current;
+    const prevKey = currentClipRef.current;
+    const nextAction = map[targetName];
+    if (!nextAction || prevKey === targetName) return;
+
+    nextAction.reset();
     nextAction.paused = false;
-    if (shouldLoop) {
+    nextAction.timeScale = timeScale;
+    if (loop) {
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.clampWhenFinished = false;
     } else {
-      // Play once and hold on the final pose/step when idle
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
     }
     nextAction.play();
 
     if (prevKey && map[prevKey]) {
-      map[prevKey]!.crossFadeTo(nextAction, 0.45, true);
-    } else {
-      nextAction.fadeIn(0.25);
+      map[prevKey]!.crossFadeTo(nextAction, 0.28, true);
     }
-
-    currentActionRef.current = nextKey;
-    activeClipNameRef.current = nextKey;
-  }, [desiredAction, isScrolling, actionOverride]);
+    currentClipRef.current = targetName;
+  };
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const activeClip = activeClipNameRef.current;
+    const activeClip = currentClipRef.current;
     const animatedSet = clipTargetsRef.current[activeClip] ?? new Set<string>();
     const b = bonesRef.current;
     const rest = restQuatsRef.current;
-    const pre = preLookRef.current;
 
-    // 1. Restore pre-look rotations BEFORE mixer.update() so paused/clamped animations NEVER accumulate!
-    if (pre.captured) {
-      if (b.head) b.head.quaternion.copy(pre.head);
-      if (b.leftEye) b.leftEye.quaternion.copy(pre.leftEye);
-      if (b.rightEye) b.rightEye.quaternion.copy(pre.rightEye);
-    }
-
-    // 2. Reset any bone NOT animated by the active clip to its rest quaternion
+    // Keep LeftEye, RightEye, and any un-animated bone strictly at natural rest pose
     (Object.keys(b) as BoneKey[]).forEach((k) => {
       const bone = b[k];
-      if (bone && !animatedSet.has(bone.name)) {
+      if (bone && (!animatedSet.has(bone.name) || k === "leftEye" || k === "rightEye")) {
         bone.quaternion.copy(rest[k]);
       }
     });
 
-    // 3. Advance skeletal animation
+    // Advance skeletal animation
     mixer.update(dt);
 
-    // Keep root-motion animations (landing, push) centered in-place on stage
+    // Pin Hips horizontally inside local root so root motion stays aligned
     if (b.hips) {
       b.hips.position.x = 0;
       b.hips.position.z = 0;
     }
 
-    // Report hand midpoint & push progress when playing 'push'
+    // Report hand midpoint & push progress for PushedBookshelf during 'work' chapter animation
     if (pushStateRef) {
-      const isPush = activeClip === "push";
-      pushStateRef.current.active = isPush;
+      const isPush = activeClip === "push" && walkModeRef.current === "chapter";
+      pushStateRef.current.active = chapter === "work";
       if (isPush) {
         const act = actionsMap.current.push;
         const dur = act?.getClip().duration || 1;
@@ -329,90 +312,77 @@ export function DracoCustomAvatar({
       }
     }
 
-    // 4. Snapshot exact post-animation Head/Eye quaternions before cursor look-at
-    if (b.head) pre.head.copy(b.head.quaternion);
-    if (b.leftEye) pre.leftEye.copy(b.leftEye.quaternion);
-    if (b.rightEye) pre.rightEye.copy(b.rightEye.quaternion);
-    pre.captured = true;
+    const baseBodyYaw =
+      activeClip === "landing"
+        ? -0.45
+        : activeClip === "push"
+        ? 0.55
+        : 0;
 
-    // 5. Smooth cursor coordinates
-    const kLerp = 1 - Math.exp(-10 * dt);
-    lookSmooth.current.x = THREE.MathUtils.lerp(
-      lookSmooth.current.x,
-      THREE.MathUtils.clamp(cursor.current.x, -1, 1),
-      kLerp
-    );
-    lookSmooth.current.y = THREE.MathUtils.lerp(
-      lookSmooth.current.y,
-      THREE.MathUtils.clamp(cursor.current.y, -1, 1),
-      kLerp
-    );
-
-    const cx = lookSmooth.current.x;
-    const cy = lookSmooth.current.y;
-    const isPushups = activeClip === "pushups";
-
-    // 6. Apply pure WORLD-SPACE Head + Eyes look-at (NEVER twisting Neck or Spine2!)
-    const applyWorldHeadLook = (
-      bone: THREE.Object3D | null,
-      yawRad: number,
-      pitchRad: number
-    ) => {
-      if (!bone || !bone.parent) return;
-      bone.parent.updateWorldMatrix(true, false);
-      bone.parent.getWorldQuaternion(qParentWorld);
-      qParentInv.copy(qParentWorld).invert();
-
-      qYaw.setFromAxisAngle(worldUp, yawRad);
-      qPitch.setFromAxisAngle(worldRight, pitchRad);
-      qWorldDelta.copy(qYaw).multiply(qPitch);
-
-      qLocalDelta.copy(qParentInv).multiply(qWorldDelta).multiply(qParentWorld);
-      bone.quaternion.premultiply(qLocalDelta);
-    };
-
-    if (isPushups) {
-      applyWorldHeadLook(
-        b.head,
-        THREE.MathUtils.clamp(cx * 0.16, -0.18, 0.18),
-        THREE.MathUtils.clamp(-0.12 - cy * 0.08, -0.2, 0.05)
+    // STATE A: Chapter animation still playing -> 100% UNAFFECTED by mouse movement!
+    if (!animFinishedRef.current) {
+      walkPosRef.current.x = THREE.MathUtils.lerp(walkPosRef.current.x, 0, 0.12);
+      walkPosRef.current.z = THREE.MathUtils.lerp(walkPosRef.current.z, 0, 0.12);
+      walkPosRef.current.yaw = THREE.MathUtils.lerp(
+        walkPosRef.current.yaw,
+        baseBodyYaw,
+        0.12
       );
     } else {
-      applyWorldHeadLook(
-        b.head,
-        THREE.MathUtils.clamp(cx * 0.36, -0.42, 0.42),
-        THREE.MathUtils.clamp(-cy * 0.18, -0.22, 0.22)
-      );
+      // STATE B: Animation has ended -> check if mouse moved away; walk toward mouse!
+      const mouseMovedAfterFinish =
+        cursor.current.hasMoved &&
+        Math.hypot(
+          cursor.current.x - finishPointerSnapshotRef.current.x,
+          cursor.current.y - finishPointerSnapshotRef.current.y
+        ) > 0.08;
+
+      if (mouseMovedAfterFinish || walkModeRef.current !== "chapter") {
+        // Map mouse screen coords to safe walkable local stage bounds (stay clear of desk/bookshelf)
+        const minX = isMobile ? -0.9 : chapter === "about" ? -0.3 : -1.2;
+        const maxX = isMobile ? 0.9 : chapter === "work" ? 0.35 : 1.5;
+        const targetX = THREE.MathUtils.clamp(cursor.current.x * 1.45, minX, maxX);
+        const targetZ = THREE.MathUtils.clamp(-cursor.current.y * 0.65, -0.55, 0.65);
+
+        const dx = targetX - walkPosRef.current.x;
+        const dz = targetZ - walkPosRef.current.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.16) {
+          walkModeRef.current = "walking";
+          switchWalkClip("running", true, 0.72);
+
+          const step = Math.min(dist, 1.15 * dt);
+          walkPosRef.current.x += (dx / dist) * step;
+          walkPosRef.current.z += (dz / dist) * step;
+
+          const desiredYaw = Math.atan2(dx, dz);
+          // Shortest-angle yaw interpolation
+          let diff = desiredYaw - walkPosRef.current.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          walkPosRef.current.yaw += diff * Math.min(1, 10 * dt);
+        } else {
+          if (walkModeRef.current === "walking") {
+            walkModeRef.current = "arrived";
+            switchWalkClip("standIdle", false, 1);
+          }
+          // Turn gently to face camera/viewer upon arrival
+          let diff = 0 - walkPosRef.current.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          walkPosRef.current.yaw += diff * Math.min(1, 6 * dt);
+        }
+      }
     }
 
-    // Subtle eye tracking in eye local frame (clamped tight)
-    tmpEuler.set(
-      THREE.MathUtils.clamp(-cy * 0.1, -0.14, 0.14),
-      THREE.MathUtils.clamp(cx * 0.16, -0.2, 0.2),
-      0,
-      "YXZ"
-    );
-    tmpQuat.setFromEuler(tmpEuler);
-    if (b.leftEye) b.leftEye.quaternion.multiply(tmpQuat);
-    if (b.rightEye) b.rightEye.quaternion.multiply(tmpQuat);
-
-    // Gentle whole-body framing yaw (zero chest/neck twist)
     if (rootRef.current) {
-      const baseBodyYaw =
-        activeClip === "landing"
-          ? -0.45
-          : activeClip === "push"
-            ? 0.55
-            : activeClip === "running"
-              ? 0.5
-              : chapter === "about"
-                ? 0.12
-                : 0;
-      rootRef.current.rotation.y = THREE.MathUtils.lerp(
-        rootRef.current.rotation.y,
-        baseBodyYaw + (isPushups ? 0 : cx * 0.08),
-        0.06
+      rootRef.current.position.set(
+        walkPosRef.current.x,
+        -1.04,
+        walkPosRef.current.z
       );
+      rootRef.current.rotation.y = walkPosRef.current.yaw;
     }
   });
 
@@ -424,37 +394,19 @@ export function DracoCustomAvatar({
 }
 
 /**
- * Fallback procedural character if a custom .glb fails or isn't provided
+ * Fallback procedural character if custom .glb is unavailable
  */
 export function ScholarCharacter3D({
   chapter,
-  cursor,
 }: {
   chapter: CharacterChapter;
-  cursor: React.MutableRefObject<CursorRef>;
 }) {
   const rootRef = useRef<THREE.Group>(null);
-  const headRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const cx = cursor.current.x;
-    const cy = cursor.current.y;
-
-    if (headRef.current) {
-      headRef.current.rotation.y = THREE.MathUtils.lerp(
-        headRef.current.rotation.y,
-        THREE.MathUtils.clamp(cx * 0.5, -0.6, 0.6),
-        1 - Math.exp(-10 * delta)
-      );
-      headRef.current.rotation.x = THREE.MathUtils.lerp(
-        headRef.current.rotation.x,
-        THREE.MathUtils.clamp(-cy * 0.25, -0.35, 0.35),
-        1 - Math.exp(-10 * delta)
-      );
-    }
     if (leftLegRef.current && rightLegRef.current && chapter === "work") {
       const stride = Math.sin(t * 5.2) * 0.48;
       leftLegRef.current.rotation.x = stride;
@@ -469,7 +421,7 @@ export function ScholarCharacter3D({
           <capsuleGeometry args={[0.21, 0.36, 12, 24]} />
           <meshStandardMaterial color="#18181b" roughness={0.75} />
         </mesh>
-        <group ref={headRef} position={[0, 0.78, 0]}>
+        <group position={[0, 0.78, 0]}>
           <mesh castShadow>
             <sphereGeometry args={[0.19, 24, 24]} />
             <meshStandardMaterial color="#c68b59" roughness={0.55} />
