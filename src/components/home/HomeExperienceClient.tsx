@@ -29,9 +29,8 @@ const CHAPTERS: { id: CharacterChapter; label: string }[] = [
   { id: "hero", label: "HERO" },
   { id: "about", label: "ABOUT" },
   { id: "crafts", label: "CRAFTS" },
-  { id: "research", label: "RESEARCH" },
   { id: "work", label: "WORK" },
-  { id: "path", label: "PATH" },
+  { id: "horizon", label: "HORIZON" },
   { id: "contact", label: "CONTACT" },
 ];
 
@@ -40,22 +39,25 @@ const CRAFTS = [
     id: "ai",
     num: "01",
     title: "AI & Federated Systems",
-    desc: "Building trust-aware Federated Learning, LLM/VLM agents, and high-resolution vision pipelines.",
-    tags: ["PyTorch", "TensorFlow", "Federated Learning", "LLMs"],
+    desc: "Trust-aware decentralized learning, agentic LLMs/VLMs, and fine-grained vision architectures.",
+    href: "/research",
+    cta: "Research Areas",
   },
   {
     id: "sciento",
     num: "02",
-    title: "Scientometrics & Networks",
-    desc: "Disambiguated bibliometric mapping and collaboration structure analysis across large research corpora.",
-    tags: ["Scopus", "VOSviewer", "CiteSpace", "Biblioshiny"],
+    title: "Scientometrics & Mapping",
+    desc: "Large-corpus bibliometric disambiguation and structural science mapping.",
+    href: "/publications",
+    cta: "Publications",
   },
   {
     id: "pedagogy",
     num: "03",
     title: "Just-in-Time Pedagogy",
-    desc: "Teaching Deep Learning labs and authoring Ekta — introducing formal math at the exact moment code needs it.",
-    tags: ["NIT Delhi TA", "Google Colab", "Ekta", "Curriculum"],
+    desc: "Deep Learning lab instruction and Ekta — Theory → Mathematics → Code.",
+    href: "/writing",
+    cta: "Writing & Ekta",
   },
 ];
 
@@ -72,9 +74,6 @@ export function HomeExperienceClient({
     theme === "dark" ? "night" : "day"
   );
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
-  const [activeDomainIdx, setActiveDomainIdx] = useState(0);
-  const [activeWorkIdx, setActiveWorkIdx] = useState(0);
-  const [activePathIdx, setActivePathIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
   const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(
     null
@@ -143,38 +142,7 @@ export function HomeExperienceClient({
     }
   };
 
-  const workSlides = [
-    ...snapshot.projects.map((p) => ({
-      id: p.id,
-      badge: p.status === "running" ? `RUNNING · ${p.progress_pct}%` : "SHIPPED",
-      title: p.title,
-      subtitle: p.stage_label,
-      desc: p.result_impact,
-      tags: p.stack_tags.slice(0, 4),
-      href: "/projects",
-      cta: "View in Workshop",
-    })),
-    ...snapshot.publications.slice(0, 2).map((pub) => ({
-      id: pub.id,
-      badge:
-        pub.status === "published"
-          ? `PUBLISHED · ${pub.year}`
-          : "MANUSCRIPT IN PREPARATION",
-      title: pub.title,
-      subtitle: pub.venue,
-      desc: pub.takeaway,
-      tags: pub.domain_slugs.slice(0, 4),
-      href: "/publications",
-      cta: "Read Citation",
-    })),
-  ];
-
-  const currentWork = workSlides[activeWorkIdx % Math.max(workSlides.length, 1)];
   const currentCraft = CRAFTS[activeCraftIdx] ?? CRAFTS[0]!;
-  const currentDomain =
-    snapshot.researchDomains[activeDomainIdx] ?? snapshot.researchDomains[0];
-  const pathStops = snapshot.education;
-  const currentPath = pathStops[activePathIdx] ?? pathStops[0];
 
   // Quick Academic View
   if (!show3D) {
@@ -193,7 +161,7 @@ export function HomeExperienceClient({
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-medium text-accent">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Quick Academic View · July 2027 PhD Applicant</span>
+                <span>Quick Academic View</span>
               </div>
               <h1 className="mt-2 font-editorial text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
                 {snapshot.profile.name}
@@ -208,11 +176,17 @@ export function HomeExperienceClient({
           </blockquote>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
-              href="/publications"
+              href="/about"
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white dark:text-slate-950"
             >
               <BookOpen className="h-4 w-4" />
-              View Research &amp; Publications
+              About Me
+            </Link>
+            <Link
+              href="/research"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:border-accent"
+            >
+              Research &amp; Papers
             </Link>
             <Link
               href="/cv"
@@ -220,12 +194,6 @@ export function HomeExperienceClient({
             >
               <FileDown className="h-4 w-4 text-accent" />
               Academic CV
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:border-accent"
-            >
-              Contact
             </Link>
           </div>
         </div>
@@ -237,8 +205,8 @@ export function HomeExperienceClient({
   const textTone = isNight ? "text-[#edf0f5]" : "text-[#14161b]";
   const mutedTone = isNight ? "text-[#9aa3b2]" : "text-[#575d69]";
   const cardSurface = isNight
-    ? "bg-[#131720]/82 border-[#262e3d] text-[#edf0f5]"
-    : "bg-white/82 border-[#dfd9ce] text-[#14161b]";
+    ? "bg-[#131720]/84 border-[#262e3d] text-[#edf0f5]"
+    : "bg-white/84 border-[#dfd9ce] text-[#14161b]";
 
   const activeChapterIdx = CHAPTERS.findIndex((c) => c.id === activeChapter);
   const progressPct =
@@ -260,7 +228,7 @@ export function HomeExperienceClient({
         />
       </div>
 
-      {/* Scrollable Chapters: on mobile pushed below upper 3D character zone (pt-[46vh]); on desktop tight left/right split */}
+      {/* Scrollable Home Chapters (Short Gateway Context Only — Full Records Live on Dedicated Pages) */}
       <div className="relative z-10 pb-24">
         {/* 1. HERO */}
         <section
@@ -273,10 +241,10 @@ export function HomeExperienceClient({
           <div className="grid items-end gap-6 lg:grid-cols-12">
             <div className="space-y-2.5 lg:col-span-5">
               <p className="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
-                {snapshot.profile.name} · July 2027 PhD
+                {snapshot.profile.name}
               </p>
               <h1 className="font-editorial text-3xl font-semibold leading-[1.06] tracking-tight sm:text-5xl">
-                I research &amp; build the whole system.
+                I research &amp; build intelligent systems.
               </h1>
             </div>
 
@@ -284,8 +252,8 @@ export function HomeExperienceClient({
               className={`space-y-4 rounded-2xl border p-5 backdrop-blur-md lg:col-span-5 lg:col-start-8 ${cardSurface}`}
             >
               <p className={`text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
-                M.Tech CSE researcher at NIT Delhi bridging Intelligent
-                Transportation Systems, Federated Learning, LLMs/VLMs, and
+                AI Systems Engineer &amp; Researcher at NIT Delhi. Exploring
+                Federated Learning, Intelligent Transportation, LLMs/VLMs, and
                 reproducible engineering.
               </p>
               <div className="flex flex-wrap gap-2.5">
@@ -298,44 +266,43 @@ export function HomeExperienceClient({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <Link
-                  href="/cv"
+                  href="/about"
                   className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold transition-colors hover:border-accent"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-accent" />
-                  <span>Academic CV</span>
+                  <span>About Me</span>
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. ABOUT (Short Personal Context Only — Full Details on /about) */}
+        {/* 2. ABOUT (Short Personal Gateway — No GPAs/Academic Timeline) */}
         <section
           ref={(el) => {
             sectionRefs.current.about = el;
           }}
           data-chapter="about"
-          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
+          className="mx-auto flex min-h-[84vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <div className="w-full lg:ml-auto lg:w-[46%]">
+          <div className="w-full lg:ml-auto lg:w-[44%]">
             <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
               <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
                 · About ·
               </p>
               <h2 className="mt-2 font-editorial text-2xl font-semibold leading-tight sm:text-3xl">
-                From mathematical theory to the last line of code.
+                From curiosity in theory to deployable code.
               </h2>
               <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
-                Originally from Uttar Pradesh and now conducting postgraduate CSE
-                research at NIT Delhi. I combine analytical clarity with systems
-                engineering, preparing for a full-time PhD starting July 2027.
+                Originally from Uttar Pradesh and currently working out of New
+                Delhi. I bridge formal mathematics, systems engineering, and
+                Just-in-Time teaching.
               </p>
-              <div className="mt-4 flex flex-wrap gap-4 border-t border-border/50 pt-4 text-xs font-semibold text-accent">
-                <Link href="/about" className="inline-flex items-center gap-1 hover:underline">
-                  Full Profile &amp; Stack <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link href="/education" className="inline-flex items-center gap-1 hover:underline">
-                  Academic Timeline <ArrowRight className="h-3.5 w-3.5" />
+              <div className="mt-4 border-t border-border/50 pt-4">
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+                >
+                  Read my story &amp; stack <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
@@ -348,11 +315,11 @@ export function HomeExperienceClient({
             sectionRefs.current.crafts = el;
           }}
           data-chapter="crafts"
-          className="relative mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
+          className="relative mx-auto flex min-h-[84vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
           <div className="w-full space-y-2.5 lg:ml-auto lg:w-[44%]">
             <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-              · Three Crafts, One Workflow ·
+              · Three Crafts ·
             </p>
             {CRAFTS.map((craft, idx) => {
               const active = idx === activeCraftIdx;
@@ -378,60 +345,11 @@ export function HomeExperienceClient({
                       <p className={`text-xs leading-relaxed ${mutedTone}`}>
                         {currentCraft.desc}
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {currentCraft.tags.map((t) => (
-                          <span
-                            key={t}
-                            className="rounded-md border border-border/60 px-2 py-0.5 font-mono text-[10px]"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 4. RESEARCH */}
-        <section
-          ref={(el) => {
-            sectionRefs.current.research = el;
-          }}
-          data-chapter="research"
-          className="relative mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
-        >
-          <div className="w-full space-y-2 lg:ml-auto lg:w-[44%]">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-              · Six Research Fronts ·
-            </p>
-            {snapshot.researchDomains.map((dom, idx) => {
-              const active = idx === activeDomainIdx;
-              return (
-                <button
-                  key={dom.id}
-                  type="button"
-                  onClick={() => setActiveDomainIdx(idx)}
-                  className={`w-full rounded-2xl border p-3 text-left backdrop-blur-md transition-all ${cardSurface} ${
-                    active ? "ring-2 ring-accent" : "opacity-85 hover:opacity-100"
-                  }`}
-                >
-                  <p className="font-editorial text-sm font-semibold sm:text-base">
-                    {dom.title}
-                  </p>
-                  {active && currentDomain && (
-                    <div className="mt-1.5 space-y-1.5">
-                      <p className={`text-xs leading-relaxed ${mutedTone}`}>
-                        {currentDomain.summary}
-                      </p>
                       <Link
-                        href="/research"
+                        href={currentCraft.href}
                         className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-accent hover:underline"
                       >
-                        Constellation Map →
+                        {currentCraft.cta} →
                       </Link>
                     </div>
                   )}
@@ -441,138 +359,86 @@ export function HomeExperienceClient({
           </div>
         </section>
 
-        {/* 5. SELECTED WORK (Pushed Wooden CS & Math Bookshelf + Clean Right Showcase) */}
+        {/* 4. WORK (Pushing Wooden CS & Math Bookshelf) */}
         <section
           ref={(el) => {
             sectionRefs.current.work = el;
           }}
           data-chapter="work"
-          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
+          className="mx-auto flex min-h-[84vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          {currentWork && (
-            <div className="w-full lg:ml-auto lg:w-[46%]">
-              <div className={`rounded-3xl border p-6 backdrop-blur-md ${cardSurface}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-accent-soft px-3 py-1 font-mono text-[10px] font-semibold text-accent">
-                    {currentWork.badge}
-                  </span>
-                  <span className={`font-mono text-xs ${mutedTone}`}>
-                    {String(activeWorkIdx + 1).padStart(2, "0")} /{" "}
-                    {String(workSlides.length).padStart(2, "0")}
-                  </span>
-                </div>
-
-                <h2 className="mt-3 font-editorial text-2xl font-semibold">
-                  {currentWork.title}
-                </h2>
-                <p className="mt-1 font-mono text-xs text-accent">
-                  {currentWork.subtitle}
-                </p>
-                <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
-                  {currentWork.desc}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {currentWork.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-lg border border-border/60 px-2 py-0.5 font-mono text-[10px]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-4">
-                  <Link
-                    href={currentWork.href}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white dark:text-slate-950"
-                  >
-                    <span>{currentWork.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-
-                  <div className="flex items-center gap-1.5">
-                    {workSlides.map((slide, idx) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        aria-label={`Show ${slide.title}`}
-                        onClick={() => setActiveWorkIdx(idx)}
-                        className={`h-2 rounded-full transition-all ${
-                          idx === activeWorkIdx
-                            ? "w-6 bg-accent"
-                            : "w-2 bg-border hover:bg-accent/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
+          <div className="w-full lg:ml-auto lg:w-[44%]">
+            <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
+                · Workshop &amp; Research Shelf ·
+              </p>
+              <h2 className="mt-2 font-editorial text-2xl font-semibold sm:text-3xl">
+                Built from Computer Science &amp; Mathematics.
+              </h2>
+              <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
+                From the <em>Ekta</em> AI encyclopedia and LaTeX-preserving
+                tools to manuscripts in Intelligent Transportation Systems,
+                Federated Learning, and Computer Vision.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border/50 pt-4">
+                <Link
+                  href="/projects"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white dark:text-slate-950"
+                >
+                  <span>Projects</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href="/publications"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-semibold hover:border-accent"
+                >
+                  <span>Publications</span>
+                </Link>
+                <Link
+                  href="/research"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-semibold hover:border-accent"
+                >
+                  <span>Research Areas</span>
+                </Link>
               </div>
             </div>
-          )}
+          </div>
         </section>
 
-        {/* 6. THE PATH */}
+        {/* 5. HORIZON (Direction Only — Full Academic Timeline Lives on /education) */}
         <section
           ref={(el) => {
-            sectionRefs.current.path = el;
+            sectionRefs.current.horizon = el;
           }}
-          data-chapter="path"
-          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
+          data-chapter="horizon"
+          className="mx-auto flex min-h-[84vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          {currentPath && (
-            <div className="w-full lg:ml-auto lg:w-[46%]">
-              <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-                  · Where I&apos;ve Been ·
-                </p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold text-accent">
-                    {currentPath.year_label}
-                  </span>
-                  {currentPath.score_label && (
-                    <span className="rounded-md bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-accent">
-                      {currentPath.score_label}
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-2 font-editorial text-2xl font-semibold">
-                  {currentPath.title}
-                </h2>
-                <p className={`mt-1 text-xs font-medium ${mutedTone}`}>
-                  {currentPath.institution}
-                </p>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-4">
-                  <div className="flex gap-1.5">
-                    {pathStops.map((stop, idx) => (
-                      <button
-                        key={stop.id}
-                        type="button"
-                        onClick={() => setActivePathIdx(idx)}
-                        className={`rounded-md px-2 py-1 font-mono text-[10px] font-semibold ${
-                          idx === activePathIdx
-                            ? "bg-accent text-white dark:text-slate-950"
-                            : "border border-border/60"
-                        }`}
-                      >
-                        0{idx + 1}
-                      </button>
-                    ))}
-                  </div>
-                  <Link
-                    href="/education"
-                    className="font-mono text-xs font-semibold text-accent hover:underline"
-                  >
-                    Full Timeline →
-                  </Link>
-                </div>
+          <div className="w-full lg:ml-auto lg:w-[44%]">
+            <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
+                · Forward Path ·
+              </p>
+              <h2 className="mt-2 font-editorial text-2xl font-semibold sm:text-3xl">
+                Moving toward July 2027 PhD Research.
+              </h2>
+              <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
+                Looking ahead to full-time doctoral supervision and research
+                collaborations. View my complete academic degrees, teaching, and
+                milestones on their dedicated pages.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-4 border-t border-border/50 pt-4 text-xs font-semibold text-accent">
+                <Link href="/education" className="inline-flex items-center gap-1 hover:underline">
+                  Education Timeline <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/experience" className="inline-flex items-center gap-1 hover:underline">
+                  Teaching &amp; Service <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </div>
-          )}
+          </div>
         </section>
 
-        {/* 7. CONTACT ("Say hi.") */}
+        {/* 6. CONTACT ("Say hi.") */}
         <section
           ref={(el) => {
             sectionRefs.current.contact = el;
@@ -590,8 +456,8 @@ export function HomeExperienceClient({
               Say hi.
             </h2>
             <p className={`text-xs leading-relaxed sm:text-base ${mutedTone}`}>
-              Open to July 2027 full-time PhD supervision, Pre-Doc / RA
-              discussions, and research collaborations.
+              Open to July 2027 PhD supervision, Pre-Doc / RA discussions, and
+              research collaborations.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
@@ -702,10 +568,10 @@ export function HomeExperienceClient({
             >
               <option value="">Auto Pose</option>
               <option value="landing">Landing (Hero)</option>
-              <option value="explaining">Explaining (About/Research)</option>
+              <option value="explaining">Explaining (About)</option>
               <option value="presenting">Presenting (Crafts)</option>
               <option value="push">Push Bookshelf (Work)</option>
-              <option value="running">Running (Path)</option>
+              <option value="running">Running (Horizon)</option>
               <option value="communicate">Say Hi (Contact)</option>
               <option value="pushups">Pushups</option>
             </select>

@@ -41,19 +41,19 @@ function useWoodTexture() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Base warm walnut tone
     ctx.fillStyle = "#6d4428";
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle organic wood grain fibers
     for (let y = 0; y < 512; y += 2) {
       const wave = Math.sin(y * 0.045) * 14 + Math.cos(y * 0.13) * 6;
-      const alpha = 0.06 + ((Math.sin(y * 0.21) + 1) * 0.04);
-      ctx.fillStyle = y % 6 === 0 ? `rgba(42, 23, 12, ${alpha})` : `rgba(138, 92, 56, ${alpha})`;
+      const alpha = 0.06 + (Math.sin(y * 0.21) + 1) * 0.04;
+      ctx.fillStyle =
+        y % 6 === 0
+          ? `rgba(42, 23, 12, ${alpha})`
+          : `rgba(138, 92, 56, ${alpha})`;
       ctx.fillRect(0, y + wave * 0.1, 512, 2);
     }
 
-    // Subtle vertical plank seams & grain streaks
     for (let i = 0; i < 45; i++) {
       const x = (i * 73) % 512;
       const y = (i * 41) % 512;
@@ -69,31 +69,25 @@ function useWoodTexture() {
   }, []);
 }
 
-function Keycap3D({
+function FloatingBook({
   position,
-  rotation = [0, 0, 0],
-  color,
-  textColor = "#111827",
-  label,
-  size = 0.9,
+  rotation,
+  coverColor,
+  title,
   cursor,
-  floatSpeed = 1.4,
 }: {
   position: [number, number, number];
-  rotation?: [number, number, number];
-  color: string;
-  textColor?: string;
-  label: string;
-  size?: number;
+  rotation: [number, number, number];
+  coverColor: string;
+  title: string;
   cursor: React.MutableRefObject<CursorRef>;
-  floatSpeed?: number;
 }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!ref.current) return;
     ref.current.rotation.y = THREE.MathUtils.lerp(
       ref.current.rotation.y,
-      rotation[1] + cursor.current.x * 0.14,
+      rotation[1] + cursor.current.x * 0.16,
       0.06
     );
     ref.current.rotation.x = THREE.MathUtils.lerp(
@@ -104,35 +98,154 @@ function Keycap3D({
   });
 
   return (
-    <Float speed={floatSpeed} rotationIntensity={0.12} floatIntensity={0.35}>
+    <Float speed={1.5} rotationIntensity={0.12} floatIntensity={0.3}>
       <group ref={ref} position={position} rotation={rotation}>
-        <RoundedBox
-          castShadow
-          receiveShadow
-          args={[size, size * 0.56, size]}
-          radius={0.14}
-          smoothness={4}
-        >
-          <meshStandardMaterial color={color} roughness={0.38} metalness={0.08} />
-        </RoundedBox>
-        <RoundedBox
-          castShadow
-          position={[0, size * 0.28, 0]}
-          args={[size * 0.78, size * 0.12, size * 0.78]}
-          radius={0.08}
-          smoothness={4}
-        >
-          <meshStandardMaterial color={color} roughness={0.32} metalness={0.05} />
-        </RoundedBox>
+        {/* Hardcover Front & Back */}
+        <mesh castShadow position={[0, 0, 0.04]}>
+          <boxGeometry args={[0.42, 0.56, 0.02]} />
+          <meshStandardMaterial color={coverColor} roughness={0.45} />
+        </mesh>
+        <mesh castShadow position={[0, 0, -0.04]}>
+          <boxGeometry args={[0.42, 0.56, 0.02]} />
+          <meshStandardMaterial color={coverColor} roughness={0.45} />
+        </mesh>
+        {/* Spine */}
+        <mesh castShadow position={[-0.2, 0, 0]}>
+          <boxGeometry args={[0.03, 0.56, 0.1]} />
+          <meshStandardMaterial color={coverColor} roughness={0.4} />
+        </mesh>
+        {/* Cream Page Block */}
+        <mesh position={[0.01, 0, 0]}>
+          <boxGeometry args={[0.38, 0.52, 0.065]} />
+          <meshStandardMaterial color="#f5f0e6" roughness={0.9} />
+        </mesh>
         <Text
-          position={[-size * 0.22, size * 0.35, -size * 0.18]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={size * 0.22}
-          color={textColor}
+          position={[0.01, 0.04, 0.055]}
+          fontSize={0.058}
+          maxWidth={0.34}
+          textAlign="center"
+          color="#f8fafc"
           anchorX="center"
           anchorY="middle"
         >
-          {label}
+          {title}
+        </Text>
+      </group>
+    </Float>
+  );
+}
+
+function FloatingNetworkCluster({
+  position,
+  cursor,
+}: {
+  position: [number, number, number];
+  cursor: React.MutableRefObject<CursorRef>;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!ref.current) return;
+    ref.current.rotation.y =
+      state.clock.elapsedTime * 0.25 + cursor.current.x * 0.25;
+    ref.current.rotation.x = cursor.current.y * 0.15;
+  });
+
+  const nodes: [number, number, number][] = [
+    [0, 0, 0],
+    [-0.26, 0.22, 0.08],
+    [0.26, 0.18, -0.1],
+    [0.14, -0.24, 0.14],
+    [-0.2, -0.18, -0.12],
+  ];
+
+  return (
+    <Float speed={1.7} floatIntensity={0.28}>
+      <group ref={ref} position={position}>
+        {nodes.map((pos, idx) => (
+          <mesh key={idx} castShadow position={pos}>
+            <sphereGeometry args={[idx === 0 ? 0.085 : 0.055, 16, 16]} />
+            <meshStandardMaterial
+              color={idx === 0 ? "#1e4d6b" : idx % 2 === 0 ? "#67b7dc" : "#b45309"}
+              roughness={0.25}
+              metalness={0.4}
+            />
+          </mesh>
+        ))}
+        {/* Connecting edges from core to outer nodes */}
+        {nodes.slice(1).map((pos, idx) => {
+          const v = new THREE.Vector3(...pos);
+          const len = v.length();
+          const mid = v.clone().multiplyScalar(0.5);
+          const q = new THREE.Quaternion().setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            v.clone().normalize()
+          );
+          return (
+            <mesh
+              key={`e-${idx}`}
+              position={[mid.x, mid.y, mid.z]}
+              quaternion={q}
+            >
+              <cylinderGeometry args={[0.01, 0.01, len, 8]} />
+              <meshStandardMaterial color="#94a3b8" metalness={0.3} />
+            </mesh>
+          );
+        })}
+      </group>
+    </Float>
+  );
+}
+
+function FloatingCodeSlate({
+  position,
+  rotation,
+  cursor,
+}: {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  cursor: React.MutableRefObject<CursorRef>;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    ref.current.rotation.y = THREE.MathUtils.lerp(
+      ref.current.rotation.y,
+      rotation[1] + cursor.current.x * 0.14,
+      0.06
+    );
+  });
+
+  return (
+    <Float speed={1.4} floatIntensity={0.25}>
+      <group ref={ref} position={position} rotation={rotation}>
+        <RoundedBox castShadow args={[0.64, 0.44, 0.04]} radius={0.04}>
+          <meshStandardMaterial color="#1e293b" roughness={0.3} metalness={0.4} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.024]}>
+          <planeGeometry args={[0.56, 0.36]} />
+          <meshStandardMaterial
+            color="#0f172a"
+            emissive="#1e4d6b"
+            emissiveIntensity={0.45}
+          />
+        </mesh>
+        <Text
+          position={[0, 0.05, 0.03]}
+          fontSize={0.11}
+          color="#67b7dc"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {"</>"}
+        </Text>
+        <Text
+          position={[0, -0.09, 0.03]}
+          fontSize={0.048}
+          color="#cbd5e1"
+          anchorX="center"
+          anchorY="middle"
+        >
+          AI · SYSTEMS
         </Text>
       </group>
     </Float>
@@ -142,76 +255,39 @@ function Keycap3D({
 function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
   return (
     <group>
-      <group position={[0, -1.18, 0]}>
-        <RoundedBox
-          castShadow
-          receiveShadow
-          args={[1.85, 0.24, 1.75]}
-          radius={0.1}
-          smoothness={4}
-        >
-          <meshStandardMaterial color="#6d28d9" roughness={0.32} metalness={0.1} />
-        </RoundedBox>
-        <RoundedBox
-          receiveShadow
-          position={[0, 0.12, 0]}
-          args={[1.55, 0.06, 1.45]}
-          radius={0.04}
-          smoothness={4}
-        >
-          <meshStandardMaterial color="#7c3aed" roughness={0.28} />
-        </RoundedBox>
+      {/* Sleek Circular Observatory Plinth under Akash's Feet (No Sofa Shapes) */}
+      <group position={[0, -1.07, 0]}>
+        <mesh receiveShadow>
+          <cylinderGeometry args={[0.92, 0.98, 0.06, 48]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.35} />
+        </mesh>
+        <mesh position={[0, 0.035, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.9, 0.015, 10, 64]} />
+          <meshStandardMaterial color="#67b7dc" metalness={0.6} roughness={0.25} />
+        </mesh>
       </group>
 
-      <Keycap3D
-        position={[-1.75, 0.85, -0.7]}
-        rotation={[0.35, 0.4, -0.25]}
-        color="#18181b"
-        textColor="#f8fafc"
-        label="A"
-        size={0.82}
+      {/* Meaningful Domain Props Floating Around Akash */}
+      <FloatingBook
+        position={[-1.45, 0.65, -0.55]}
+        rotation={[0.15, 0.45, -0.1]}
+        coverColor="#1e3a8a"
+        title={"ML &\nMATH"}
         cursor={cursor}
       />
-      <Keycap3D
-        position={[-1.35, 1.55, -1.6]}
-        rotation={[0.45, 0.25, 0.15]}
-        color="#f3f0ea"
-        textColor="#18181b"
-        label="K"
-        size={0.74}
+      <FloatingBook
+        position={[1.55, 0.15, -0.65]}
+        rotation={[0.12, -0.45, 0.08]}
+        coverColor="#7f1d1d"
+        title={"AI\nSYSTEMS"}
         cursor={cursor}
-        floatSpeed={1.7}
       />
-      <Keycap3D
-        position={[1.75, 0.72, -0.9]}
-        rotation={[0.3, -0.42, 0.2]}
-        color="#f3f0ea"
-        textColor="#18181b"
-        label="A"
-        size={0.86}
+      <FloatingCodeSlate
+        position={[-1.35, 1.38, -1.05]}
+        rotation={[0.15, 0.35, 0]}
         cursor={cursor}
-        floatSpeed={1.2}
       />
-      <Keycap3D
-        position={[2.05, 1.55, -1.7]}
-        rotation={[0.4, -0.28, -0.18]}
-        color="#a3e635"
-        textColor="#18181b"
-        label="S"
-        size={0.72}
-        cursor={cursor}
-        floatSpeed={1.9}
-      />
-      <Keycap3D
-        position={[0.85, -0.55, -1.9]}
-        rotation={[0.25, -0.2, 0.1]}
-        color="#f3f0ea"
-        textColor="#18181b"
-        label="H"
-        size={0.68}
-        cursor={cursor}
-        floatSpeed={1.5}
-      />
+      <FloatingNetworkCluster position={[1.42, 1.08, -0.75]} cursor={cursor} />
     </group>
   );
 }
@@ -270,129 +346,78 @@ function AboutDeskProps() {
 
       <mesh position={[-0.65, 0.755, 0.56]}>
         <boxGeometry args={[0.85, 0.01, 0.34]} />
-        <meshStandardMaterial color="#18181b" emissive="#6d28d9" emissiveIntensity={0.25} />
+        <meshStandardMaterial
+          color="#18181b"
+          emissive="#6d28d9"
+          emissiveIntensity={0.25}
+        />
       </mesh>
     </group>
   );
 }
 
 function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (!group.current) return;
-    group.current.position.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.08;
-    group.current.rotation.y = cursor.current.x * 0.15;
-  });
-
   return (
-    <group ref={group}>
-      <Float speed={1.8} floatIntensity={0.4}>
-        <group position={[-1.05, 0.55, 0.15]}>
-          <RoundedBox castShadow args={[0.62, 0.44, 0.1]} radius={0.08}>
-            <meshStandardMaterial color="#6d28d9" roughness={0.3} />
-          </RoundedBox>
-          <Text position={[0, 0, 0.06]} fontSize={0.18} color="#ffffff">
-            {"</>"}
-          </Text>
-        </group>
-      </Float>
-      <Float speed={2.1} floatIntensity={0.45}>
-        <mesh castShadow position={[0.75, 0.9, -0.25]}>
-          <octahedronGeometry args={[0.24, 0]} />
-          <meshStandardMaterial color="#a3e635" roughness={0.25} metalness={0.2} />
-        </mesh>
-      </Float>
-      <Float speed={1.5} floatIntensity={0.35}>
-        <mesh castShadow position={[0.58, 0.25, 0.25]} rotation={[0, -0.4, 0.2]}>
-          <torusGeometry args={[0.18, 0.055, 14, 32]} />
-          <meshStandardMaterial color="#ec4899" roughness={0.3} />
-        </mesh>
-      </Float>
+    <group>
+      <FloatingCodeSlate
+        position={[-1.05, 0.58, 0.12]}
+        rotation={[0.08, 0.32, 0]}
+        cursor={cursor}
+      />
+      <FloatingNetworkCluster position={[0.82, 0.86, -0.2]} cursor={cursor} />
+      <FloatingBook
+        position={[0.78, 0.05, 0.1]}
+        rotation={[0.1, -0.35, 0.06]}
+        coverColor="#0f766e"
+        title={"EKTA\nNOTES"}
+        cursor={cursor}
+      />
     </group>
   );
 }
 
-function ResearchProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (!group.current) return;
-    group.current.rotation.y = THREE.MathUtils.lerp(
-      group.current.rotation.y,
-      cursor.current.x * 0.18,
-      0.08
-    );
-  });
-
-  return (
-    <group ref={group}>
-      <Float speed={1.6} floatIntensity={0.35}>
-        <mesh castShadow position={[-0.95, 0.85, 0.1]}>
-          <icosahedronGeometry args={[0.22, 0]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.25} metalness={0.3} />
-        </mesh>
-      </Float>
-      <Float speed={2.0} floatIntensity={0.4}>
-        <mesh castShadow position={[-0.55, 1.35, -0.2]}>
-          <sphereGeometry args={[0.16, 20, 20]} />
-          <meshStandardMaterial color="#8b5cf6" roughness={0.3} />
-        </mesh>
-      </Float>
-      <Float speed={1.8} floatIntensity={0.45}>
-        <RoundedBox castShadow position={[0.85, 0.72, 0.05]} args={[0.36, 0.36, 0.36]} radius={0.08}>
-          <meshStandardMaterial color="#10b981" roughness={0.3} />
-        </RoundedBox>
-      </Float>
-      <Float speed={1.5} floatIntensity={0.3}>
-        <mesh castShadow position={[0.45, 1.3, -0.25]}>
-          <coneGeometry args={[0.18, 0.38, 16]} />
-          <meshStandardMaterial color="#f59e0b" roughness={0.35} />
-        </mesh>
-      </Float>
-    </group>
-  );
-}
-
-function PathProps() {
+function HorizonProps() {
   return (
     <group position={[0, -1.0, 0]}>
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[8, 0.12]} />
-        <meshStandardMaterial color="#6d28d9" emissive="#6d28d9" emissiveIntensity={0.35} />
+        <planeGeometry args={[7.5, 0.1]} />
+        <meshStandardMaterial
+          color="#1e4d6b"
+          emissive="#67b7dc"
+          emissiveIntensity={0.35}
+        />
       </mesh>
-      {[-2.2, -0.7, 0.8, 2.3].map((x, idx) => (
-        <group key={x} position={[x, 0.45, -0.6]}>
-          <mesh castShadow rotation={[0, 0, Math.PI / 4]}>
-            <boxGeometry args={[0.35, 0.35, 0.08]} />
-            <meshStandardMaterial
-              color={idx === 3 ? "#a3e635" : idx === 2 ? "#ec4899" : "#6d28d9"}
-              roughness={0.3}
-            />
-          </mesh>
-          <mesh position={[0, -0.28, 0]}>
-            <cylinderGeometry args={[0.02, 0.02, 0.36, 10]} />
-            <meshStandardMaterial color="#94a3b8" />
-          </mesh>
-        </group>
-      ))}
+      {/* Horizon Gate Arch ahead */}
+      <group position={[1.85, 0.75, -0.4]} rotation={[0, -0.4, 0]}>
+        <mesh castShadow>
+          <torusGeometry args={[0.68, 0.04, 14, 48, Math.PI]} />
+          <meshStandardMaterial color="#b45309" metalness={0.6} roughness={0.3} />
+        </mesh>
+        <Text position={[0, 0.82, 0]} fontSize={0.12} color="#1e4d6b">
+          PHD 2027
+        </Text>
+      </group>
     </group>
   );
 }
 
 function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
-  const seatRef = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (!seatRef.current) return;
-    seatRef.current.rotation.y = THREE.MathUtils.lerp(
-      seatRef.current.rotation.y,
-      cursor.current.x * 0.12,
-      0.06
-    );
+  const ringRef = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    if (!ringRef.current) return;
+    ringRef.current.rotation.z = state.clock.elapsedTime * 0.35;
+    ringRef.current.rotation.y = cursor.current.x * 0.18;
   });
   return (
-    <group ref={seatRef} position={[0, -1.18, 0]}>
-      <RoundedBox castShadow receiveShadow args={[1.85, 0.24, 1.65]} radius={0.1}>
-        <meshStandardMaterial color="#a3e635" roughness={0.35} />
-      </RoundedBox>
+    <group position={[0, -1.07, 0]}>
+      <mesh receiveShadow>
+        <cylinderGeometry args={[0.92, 0.98, 0.06, 48]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.3} />
+      </mesh>
+      <mesh ref={ringRef} position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.9, 0.018, 10, 64]} />
+        <meshStandardMaterial color="#a3e635" metalness={0.5} roughness={0.25} />
+      </mesh>
     </group>
   );
 }
@@ -406,7 +431,6 @@ interface BookSpec {
 }
 
 const CS_MATH_SHELVES: BookSpec[][] = [
-  // Top shelf: Mathematics & Foundations
   [
     { title: "LINEAR ALG", color: "#1e3a8a", w: 0.11, h: 0.31 },
     { title: "PROBABILITY", color: "#7f1d1d", w: 0.1, h: 0.29 },
@@ -415,7 +439,6 @@ const CS_MATH_SHELVES: BookSpec[][] = [
     { title: "GRAPH THY", color: "#312e81", w: 0.105, h: 0.3 },
     { title: "OPTIMIZ.", color: "#3f3f46", w: 0.11, h: 0.28, tilt: -0.1 },
   ],
-  // Middle shelf: AI, ML & Systems
   [
     { title: "DEEP LEARN", color: "#4c1d95", w: 0.125, h: 0.32 },
     { title: "TRANSFORM", color: "#0f766e", w: 0.11, h: 0.3 },
@@ -423,7 +446,6 @@ const CS_MATH_SHELVES: BookSpec[][] = [
     { title: "FEDERATED", color: "#1e40af", w: 0.1, h: 0.28 },
     { title: "DISTRIB.SYS", color: "#365314", w: 0.115, h: 0.29, tilt: -0.08 },
   ],
-  // Bottom shelf: Vision, DB & Scientometrics
   [
     { title: "COMP.VISION", color: "#155e75", w: 0.11, h: 0.31 },
     { title: "DATABASES", color: "#7c2d12", w: 0.12, h: 0.3 },
@@ -449,7 +471,6 @@ function PushedBookshelf({
     if (!active || !shelfRef.current) return;
     const p = pushStateRef.current.progress;
     const hm = pushStateRef.current.handMid;
-    // Bookshelf sits directly in front of Akash's palms and slides forward as he pushes
     const forwardDist = 0.5 + p * 0.55;
     const targetX = hm.x + pushDirX * forwardDist;
     const targetZ = hm.z + pushDirZ * forwardDist;
@@ -477,7 +498,6 @@ function PushedBookshelf({
       position={[0.45, -0.34, 0.68]}
       rotation={[0, 0.55 - Math.PI / 2, 0]}
     >
-      {/* Back Panel */}
       <mesh castShadow receiveShadow position={[0, 0.04, -0.19]}>
         <boxGeometry args={[1.08, 1.44, 0.04]} />
         <meshStandardMaterial
@@ -487,7 +507,6 @@ function PushedBookshelf({
           metalness={0.04}
         />
       </mesh>
-      {/* Left Side Wall */}
       <mesh castShadow receiveShadow position={[-0.52, 0.04, 0]}>
         <boxGeometry args={[0.05, 1.44, 0.42]} />
         <meshStandardMaterial
@@ -497,7 +516,6 @@ function PushedBookshelf({
           metalness={0.05}
         />
       </mesh>
-      {/* Right Side Wall */}
       <mesh castShadow receiveShadow position={[0.52, 0.04, 0]}>
         <boxGeometry args={[0.05, 1.44, 0.42]} />
         <meshStandardMaterial
@@ -507,7 +525,6 @@ function PushedBookshelf({
           metalness={0.05}
         />
       </mesh>
-      {/* Top Crown Shelf */}
       <mesh castShadow receiveShadow position={[0, 0.74, 0]}>
         <boxGeometry args={[1.14, 0.06, 0.46]} />
         <meshStandardMaterial
@@ -517,7 +534,6 @@ function PushedBookshelf({
           metalness={0.06}
         />
       </mesh>
-      {/* Bottom Plinth & Inner Shelf Planks */}
       {[-0.64, -0.38, 0.04, 0.36].map((yPos, idx) => (
         <mesh key={idx} castShadow receiveShadow position={[0, yPos, 0]}>
           <boxGeometry args={[1.04, idx === 0 ? 0.08 : 0.036, 0.4]} />
@@ -530,7 +546,6 @@ function PushedBookshelf({
         </mesh>
       ))}
 
-      {/* CS & Mathematics Books on All 3 Bays */}
       {CS_MATH_SHELVES.map((bay, bayIdx) => {
         const baseY = bayIdx === 0 ? 0.38 : bayIdx === 1 ? 0.06 : -0.36;
         let cursorX = -0.44;
@@ -543,16 +558,13 @@ function PushedBookshelf({
               position={[x, baseY + book.h / 2, 0.02]}
               rotation={[0, 0, book.tilt ?? 0]}
             >
-              {/* Book Cover */}
               <RoundedBox castShadow args={[book.w, book.h, 0.28]} radius={0.012}>
                 <meshStandardMaterial color={book.color} roughness={0.55} />
               </RoundedBox>
-              {/* Paper Pages Edge (Top & Front Inset) */}
               <mesh position={[0, book.h / 2 - 0.004, 0]}>
                 <boxGeometry args={[book.w * 0.78, 0.01, 0.26]} />
                 <meshStandardMaterial color="#f5f0e6" roughness={0.9} />
               </mesh>
-              {/* Spine Gold/Cream Title */}
               <Text
                 position={[0, 0, 0.145]}
                 rotation={[0, 0, Math.PI / 2]}
@@ -596,20 +608,19 @@ function StageRig({
     actionOverride === "push" || (!actionOverride && chapter === "work");
 
   useFrame((state) => {
-    // Responsive framing: center cleanly in upper half on mobile, left-balanced split on desktop
     const targetCharX = isMobile
       ? chapter === "work"
         ? -0.35
         : 0
       : chapter === "hero"
-      ? -0.35
+      ? -0.25
       : chapter === "about"
       ? -0.95
-      : chapter === "crafts" || chapter === "research"
+      : chapter === "crafts"
       ? -0.95
       : chapter === "work"
       ? -1.3
-      : chapter === "path"
+      : chapter === "horizon"
       ? -1.05
       : 1.05;
 
@@ -669,9 +680,8 @@ function StageRig({
       {chapter === "hero" && <HeroProps cursor={cursor} />}
       {chapter === "about" && <AboutDeskProps />}
       {chapter === "crafts" && <CraftsProps cursor={cursor} />}
-      {chapter === "research" && <ResearchProps cursor={cursor} />}
       <PushedBookshelf pushStateRef={pushStateRef} active={isPushActive} />
-      {chapter === "path" && <PathProps />}
+      {chapter === "horizon" && <HorizonProps />}
       {chapter === "contact" && <ContactProps cursor={cursor} />}
     </group>
   );

@@ -9,9 +9,8 @@ export type CharacterChapter =
   | "hero"
   | "about"
   | "crafts"
-  | "research"
   | "work"
-  | "path"
+  | "horizon"
   | "contact";
 
 export type AvatarActionName =
@@ -27,9 +26,8 @@ export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> 
   hero: "landing",
   about: "explaining",
   crafts: "presenting",
-  research: "explaining",
   work: "push",
-  path: "running",
+  horizon: "running",
   contact: "communicate",
 };
 
@@ -224,7 +222,7 @@ export function DracoCustomAvatar({
     const nextAction = map[nextKey];
     if (!nextAction) return;
 
-    // If user keeps scrolling while on 'running' (path), allow smooth loop until scroll stops
+    // If user keeps scrolling while on 'running' (horizon), allow smooth loop until scroll stops
     const shouldLoop =
       (nextKey === "running" && isScrolling) || Boolean(actionOverride);
 
@@ -459,7 +457,7 @@ export function ScholarCharacter3D({
         1 - Math.exp(-10 * delta)
       );
     }
-    if (leftLegRef.current && rightLegRef.current && chapter === "path") {
+    if (leftLegRef.current && rightLegRef.current && chapter === "horizon") {
       const stride = Math.sin(t * 5.2) * 0.48;
       leftLegRef.current.rotation.x = stride;
       rightLegRef.current.rotation.x = -stride;
