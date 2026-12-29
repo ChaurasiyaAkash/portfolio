@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import type { PortfolioSnapshot } from "@/types/portfolio";
-import type { CharacterChapter } from "@/components/three/ScholarCharacter3D";
+import type {
+  AvatarActionName,
+  CharacterChapter,
+} from "@/components/three/ScholarCharacter3D";
 import type { StudioAtmosphere } from "@/components/home/Home3DStage";
 
 const Home3DStage = dynamic(
@@ -73,6 +76,7 @@ export function HomeExperienceClient({
   const [activeWorkIdx, setActiveWorkIdx] = useState(0);
   const [activePathIdx, setActivePathIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
+  const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(null);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -233,6 +237,7 @@ export function HomeExperienceClient({
           chapter={activeChapter}
           avatarGlbUrl={snapshot.profile.avatar_glb_url}
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
+          actionOverride={actionOverride}
           atmosphere={atmosphere}
         />
       </div>
@@ -691,22 +696,41 @@ export function HomeExperienceClient({
             })}
           </div>
 
-          {/* Day / Dusk / Night Switcher */}
-          <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface p-0.5 font-mono text-[10px]">
-            {(["day", "dusk", "night"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setAtmosphere(mode)}
-                className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
-                  atmosphere === mode
-                    ? "bg-accent text-white dark:text-slate-950 font-semibold"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                {mode}
-              </button>
-            ))}
+          {/* Day / Dusk / Night + Action Switcher */}
+          <div className="flex shrink-0 items-center gap-2">
+            <select
+              aria-label="Avatar action"
+              value={actionOverride ?? ""}
+              onChange={(e) =>
+                setActionOverride((e.target.value || null) as AvatarActionName | null)
+              }
+              className="hidden rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] text-ink sm:block"
+            >
+              <option value="">Auto Pose</option>
+              <option value="landing">Landing</option>
+              <option value="explaining">Explaining</option>
+              <option value="communicate">Communicate</option>
+              <option value="running">Running</option>
+              <option value="push">Push</option>
+              <option value="pushups">Pushups</option>
+            </select>
+
+            <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-0.5 font-mono text-[10px]">
+              {(["day", "dusk", "night"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setAtmosphere(mode)}
+                  className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
+                    atmosphere === mode
+                      ? "bg-accent font-semibold text-white dark:text-slate-950"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

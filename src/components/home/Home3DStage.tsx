@@ -10,6 +10,7 @@ import {
   DracoCustomAvatar,
   ScholarCharacter3D,
   useGlobalCursor,
+  type AvatarActionName,
   type CharacterChapter,
   type CursorRef,
 } from "@/components/three/ScholarCharacter3D";
@@ -91,21 +92,22 @@ function Keycap3D({
 function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
   return (
     <group>
-      {/* Main Purple Keycap Seat under Character */}
-      <group position={[0, -0.45, 0]}>
+      {/* Low Studio Keycap Platform under Character Feet */}
+      <group position={[0, -1.18, 0]}>
         <RoundedBox
           castShadow
           receiveShadow
-          args={[1.65, 0.72, 1.55]}
-          radius={0.22}
+          args={[1.85, 0.24, 1.75]}
+          radius={0.1}
           smoothness={4}
         >
           <meshStandardMaterial color="#6d28d9" roughness={0.32} metalness={0.1} />
         </RoundedBox>
         <RoundedBox
-          position={[0, 0.36, 0]}
-          args={[1.3, 0.14, 1.2]}
-          radius={0.12}
+          receiveShadow
+          position={[0, 0.12, 0]}
+          args={[1.55, 0.06, 1.45]}
+          radius={0.04}
           smoothness={4}
         >
           <meshStandardMaterial color="#7c3aed" roughness={0.28} />
@@ -351,8 +353,8 @@ function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> })
     );
   });
   return (
-    <group ref={seatRef} position={[0, -0.58, 0]}>
-      <RoundedBox castShadow receiveShadow args={[1.65, 0.58, 1.45]} radius={0.2}>
+    <group ref={seatRef} position={[0, -1.18, 0]}>
+      <RoundedBox castShadow receiveShadow args={[1.85, 0.24, 1.65]} radius={0.1}>
         <meshStandardMaterial color="#a3e635" roughness={0.35} />
       </RoundedBox>
     </group>
@@ -362,10 +364,12 @@ function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> })
 function StageRig({
   chapter,
   avatarGlbUrl,
+  actionOverride,
   cursor,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
+  actionOverride?: AvatarActionName | null;
   cursor: React.MutableRefObject<CursorRef>;
 }) {
   const stageGroup = useRef<THREE.Group>(null);
@@ -376,7 +380,7 @@ function StageRig({
       chapter === "hero"
         ? -0.25
         : chapter === "about"
-        ? -0.95
+        ? -0.75
         : chapter === "crafts" || chapter === "research"
         ? -0.35
         : chapter === "work"
@@ -396,15 +400,15 @@ function StageRig({
     // Subtle pointer camera parallax
     state.camera.position.x = THREE.MathUtils.lerp(
       state.camera.position.x,
-      cursor.current.x * 0.25,
+      cursor.current.x * 0.22,
       0.05
     );
     state.camera.position.y = THREE.MathUtils.lerp(
       state.camera.position.y,
-      0.45 + cursor.current.y * 0.15,
+      0.38 + cursor.current.y * 0.14,
       0.05
     );
-    state.camera.lookAt(0, 0.1, 0);
+    state.camera.lookAt(0, 0.02, 0);
   });
 
   return (
@@ -412,7 +416,7 @@ function StageRig({
       <Suspense
         fallback={
           <Html center>
-            <span className="font-mono text-xs text-ink-muted">Loading 3D...</span>
+            <span className="font-mono text-xs text-ink-muted">Loading 3D Akash...</span>
           </Html>
         }
       >
@@ -421,6 +425,7 @@ function StageRig({
             url={avatarGlbUrl}
             cursor={cursor}
             chapter={chapter}
+            actionOverride={actionOverride}
           />
         ) : (
           <ScholarCharacter3D chapter={chapter} cursor={cursor} />
@@ -441,11 +446,13 @@ export function Home3DStage({
   chapter,
   avatarGlbUrl,
   avatarFallbackUrl,
+  actionOverride,
   atmosphere,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   avatarFallbackUrl?: string | null;
+  actionOverride?: AvatarActionName | null;
   atmosphere: StudioAtmosphere;
 }) {
   const cursor = useGlobalCursor();
@@ -506,6 +513,7 @@ export function Home3DStage({
         <StageRig
           chapter={chapter}
           avatarGlbUrl={avatarGlbUrl}
+          actionOverride={actionOverride}
           cursor={cursor}
         />
 

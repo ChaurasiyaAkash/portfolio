@@ -19,5 +19,6 @@ next-env.d.ts
 # OS
 .DS_Store
 
-# Raw source photos (cropped portrait lives in public/images/)
+# Raw source photos & unmerged avatar GLBs (optimized outputs live in public/)
 /photos/
+/avitorModels/
