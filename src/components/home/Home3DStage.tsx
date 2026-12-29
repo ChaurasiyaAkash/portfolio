@@ -13,6 +13,7 @@ import {
   type AvatarActionName,
   type CharacterChapter,
   type CursorRef,
+  type PullState,
 } from "@/components/three/ScholarCharacter3D";
 
 export type StudioAtmosphere = "day" | "dusk" | "night";
@@ -361,6 +362,187 @@ function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> })
   );
 }
 
+const PROFILE_CARDS = [
+  {
+    tag: "NIT Delhi · 9.15 CGPA",
+    title: "M.Tech CSE Researcher",
+    body: "Teaching Assistant for Deep Learning labs, Summer Intern Mentor, and Edge Computing curriculum author.",
+    href: "/about",
+    cta: "About & Teaching",
+  },
+  {
+    tag: "GATE 2025 CS",
+    title: "Score 605 · AIR 3050",
+    body: "B.Tech IT (8.75 GPA) foundation advancing into trustworthy AI, Federated Learning, and ITS.",
+    href: "/education",
+    cta: "Education Path",
+  },
+  {
+    tag: "Publications & Ekta",
+    title: "IJSREM 2026 + 4 Drafts",
+    body: "Published 'LLM as Agents' alongside manuscripts in ITS scientometrics, EV thermal management, and YOLOv8-EMA-P2.",
+    href: "/publications",
+    cta: "Read Papers",
+  },
+  {
+    tag: "Target: July 2027",
+    title: "Full-Time PhD Applicant",
+    body: "Open to PhD supervision & Pre-Doc/RA collaborations across IISc, IITs, and IIITs.",
+    href: "/cv",
+    cta: "View Live CV",
+  },
+];
+
+function PullableProfileDisplay({
+  pullStateRef,
+  active,
+  cursor,
+}: {
+  pullStateRef: React.MutableRefObject<PullState>;
+  active: boolean;
+  cursor: React.MutableRefObject<CursorRef>;
+}) {
+  const crateRef = useRef<THREE.Group>(null);
+  const leftStrapRef = useRef<THREE.Mesh>(null);
+  const rightStrapRef = useRef<THREE.Mesh>(null);
+  const [cardIdx, setCardIdx] = useState(0);
+
+  const upAxis = useRef(new THREE.Vector3(0, 1, 0));
+  const tmpDir = useRef(new THREE.Vector3());
+  const tmpMid = useRef(new THREE.Vector3());
+  const tmpAnchor = useRef(new THREE.Vector3());
+
+  useFrame((_, delta) => {
+    if (!active || !crateRef.current) return;
+    const p = pullStateRef.current.progress;
+    // As Akash pulls, the interactive profile slab drags smoothly inward from x=1.75 to x=0.95
+    const targetX = THREE.MathUtils.lerp(1.75, 0.95, Math.min(p * 1.15, 1));
+    const targetZ = THREE.MathUtils.lerp(0.65, 0.42, Math.min(p * 1.15, 1));
+    const k = 1 - Math.exp(-8 * delta);
+
+    crateRef.current.position.x = THREE.MathUtils.lerp(
+      crateRef.current.position.x,
+      targetX,
+      k
+    );
+    crateRef.current.position.z = THREE.MathUtils.lerp(
+      crateRef.current.position.z,
+      targetZ,
+      k
+    );
+    crateRef.current.rotation.y = THREE.MathUtils.lerp(
+      crateRef.current.rotation.y,
+      -0.24 + cursor.current.x * 0.08,
+      0.08
+    );
+
+    const updateStrap = (
+      mesh: THREE.Mesh | null,
+      hand: THREE.Vector3,
+      yOffset: number
+    ) => {
+      if (!mesh || !crateRef.current) return;
+      tmpAnchor.current.set(
+        crateRef.current.position.x - 0.56,
+        crateRef.current.position.y + 0.02 + yOffset,
+        crateRef.current.position.z + 0.04
+      );
+      tmpDir.current.subVectors(tmpAnchor.current, hand);
+      const len = Math.max(tmpDir.current.length(), 0.01);
+      tmpMid.current.addVectors(hand, tmpAnchor.current).multiplyScalar(0.5);
+      mesh.position.copy(tmpMid.current);
+      mesh.scale.set(1, len, 1);
+      mesh.quaternion.setFromUnitVectors(
+        upAxis.current,
+        tmpDir.current.normalize()
+      );
+    };
+
+    updateStrap(leftStrapRef.current, pullStateRef.current.leftHand, 0.08);
+    updateStrap(rightStrapRef.current, pullStateRef.current.rightHand, -0.08);
+  });
+
+  if (!active) return null;
+  const card = PROFILE_CARDS[cardIdx % PROFILE_CARDS.length]!;
+
+  return (
+    <group>
+      <mesh ref={leftStrapRef}>
+        <cylinderGeometry args={[0.012, 0.012, 1, 8]} />
+        <meshStandardMaterial color="#6d28d9" roughness={0.35} />
+      </mesh>
+      <mesh ref={rightStrapRef}>
+        <cylinderGeometry args={[0.012, 0.012, 1, 8]} />
+        <meshStandardMaterial color="#a3e635" roughness={0.35} />
+      </mesh>
+
+      <group ref={crateRef} position={[1.75, -0.35, 0.65]} rotation={[0, -0.24, 0]}>
+        {/* 3D Sleek Frame */}
+        <RoundedBox castShadow receiveShadow args={[1.38, 0.98, 0.12]} radius={0.07}>
+          <meshStandardMaterial color="#18181b" roughness={0.35} metalness={0.3} />
+        </RoundedBox>
+        {/* Grip Handle Bar */}
+        <mesh position={[-0.72, 0.02, 0.02]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.36, 12]} />
+          <meshStandardMaterial color="#a3e635" metalness={0.6} roughness={0.25} />
+        </mesh>
+
+        {/* Interactive Profile Content Mounted on the Pulled 3D Plaque */}
+        <Html
+          transform
+          position={[0, 0, 0.07]}
+          distanceFactor={2.6}
+          style={{ width: "310px" }}
+        >
+          <div className="select-none rounded-2xl border border-slate-700/80 bg-slate-950/95 p-4 text-left text-slate-100 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full bg-violet-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+                {card.tag}
+              </span>
+              <div className="flex gap-1">
+                {PROFILE_CARDS.map((c, idx) => (
+                  <button
+                    key={c.tag}
+                    type="button"
+                    onClick={() => setCardIdx(idx)}
+                    aria-label={`Profile highlight ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === cardIdx ? "w-5 bg-lime-400" : "w-2 bg-slate-600"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <p className="mt-2 font-serif text-base font-semibold text-white">
+              {card.title}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+              {card.body}
+            </p>
+
+            <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2.5">
+              <a
+                href={card.href}
+                className="rounded-full bg-lime-400 px-3 py-1 text-[10px] font-bold text-slate-950 hover:bg-lime-300"
+              >
+                {card.cta} →
+              </a>
+              <button
+                type="button"
+                onClick={() => setCardIdx((i) => (i + 1) % PROFILE_CARDS.length)}
+                className="font-mono text-[10px] text-slate-400 hover:text-white"
+              >
+                Next card ↻
+              </button>
+            </div>
+          </div>
+        </Html>
+      </group>
+    </group>
+  );
+}
+
 function StageRig({
   chapter,
   avatarGlbUrl,
@@ -375,6 +557,14 @@ function StageRig({
   cursor: React.MutableRefObject<CursorRef>;
 }) {
   const stageGroup = useRef<THREE.Group>(null);
+  const pullStateRef = useRef<PullState>({
+    active: false,
+    progress: 0,
+    leftHand: new THREE.Vector3(0.15, -0.1, 0.25),
+    rightHand: new THREE.Vector3(-0.15, -0.1, 0.25),
+  });
+  const isPullActive =
+    actionOverride === "push" || (!actionOverride && chapter === "work");
 
   useFrame((state) => {
     // Smooth camera & character horizontal placement per chapter (matching screencast framing)
@@ -429,11 +619,18 @@ function StageRig({
             chapter={chapter}
             actionOverride={actionOverride}
             isScrolling={isScrolling}
+            pullStateRef={pullStateRef}
           />
         ) : (
           <ScholarCharacter3D chapter={chapter} cursor={cursor} />
         )}
       </Suspense>
+
+      <PullableProfileDisplay
+        pullStateRef={pullStateRef}
+        active={isPullActive}
+        cursor={cursor}
+      />
 
       {chapter === "hero" && <HeroProps cursor={cursor} />}
       {chapter === "about" && <AboutDeskProps />}

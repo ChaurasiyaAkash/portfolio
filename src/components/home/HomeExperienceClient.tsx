@@ -729,7 +729,7 @@ export function HomeExperienceClient({
               <option value="explaining">Explaining</option>
               <option value="communicate">Communicate</option>
               <option value="running">Running</option>
-              <option value="push">Push</option>
+              <option value="push">Pull / Drag</option>
               <option value="pushups">Pushups</option>
             </select>
 

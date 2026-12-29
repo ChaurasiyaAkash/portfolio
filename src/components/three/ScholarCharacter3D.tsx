@@ -25,12 +25,19 @@ export type AvatarActionName =
 export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> = {
   hero: "landing",
   about: "explaining",
-  crafts: "communicate",
+  crafts: "explaining",
   research: "explaining",
   work: "push",
   path: "running",
   contact: "communicate",
 };
+
+export interface PullState {
+  active: boolean;
+  progress: number;
+  leftHand: THREE.Vector3;
+  rightHand: THREE.Vector3;
+}
 
 export interface CursorRef {
   x: number;
@@ -54,7 +61,15 @@ export function useGlobalCursor(): React.MutableRefObject<CursorRef> {
   return cursor;
 }
 
-type BoneKey = "hips" | "head" | "neck" | "spine" | "leftEye" | "rightEye";
+type BoneKey =
+  | "hips"
+  | "head"
+  | "neck"
+  | "spine"
+  | "leftEye"
+  | "rightEye"
+  | "leftHand"
+  | "rightHand";
 
 export function DracoCustomAvatar({
   url,
@@ -62,12 +77,14 @@ export function DracoCustomAvatar({
   chapter,
   actionOverride,
   isScrolling = false,
+  pullStateRef,
 }: {
   url: string;
   cursor: React.MutableRefObject<CursorRef>;
   chapter: CharacterChapter;
   actionOverride?: AvatarActionName | null;
   isScrolling?: boolean;
+  pullStateRef?: React.MutableRefObject<PullState>;
 }) {
   const gltf = useGLTF(url, true);
   const rootRef = useRef<THREE.Group>(null);
@@ -78,6 +95,8 @@ export function DracoCustomAvatar({
     spine: null,
     leftEye: null,
     rightEye: null,
+    leftHand: null,
+    rightHand: null,
   });
   const restQuatsRef = useRef<Record<BoneKey, THREE.Quaternion>>({
     hips: new THREE.Quaternion(),
@@ -86,6 +105,8 @@ export function DracoCustomAvatar({
     spine: new THREE.Quaternion(),
     leftEye: new THREE.Quaternion(),
     rightEye: new THREE.Quaternion(),
+    leftHand: new THREE.Quaternion(),
+    rightHand: new THREE.Quaternion(),
   });
   const preLookRef = useRef<{
     captured: boolean;
@@ -113,6 +134,8 @@ export function DracoCustomAvatar({
   const qLocalDelta = useMemo(() => new THREE.Quaternion(), []);
   const tmpEuler = useMemo(() => new THREE.Euler(0, 0, 0, "YXZ"), []);
   const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
+  const tmpVecL = useMemo(() => new THREE.Vector3(), []);
+  const tmpVecR = useMemo(() => new THREE.Vector3(), []);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(gltf.scene), [gltf.scene]);
   const actionsMap = useRef<Record<string, THREE.AnimationAction>>({});
@@ -141,6 +164,8 @@ export function DracoCustomAvatar({
       spine: findBone(/spine2|upperchest|chest/i) ?? findBone(/(^|[:_])spine$/i),
       leftEye: findBone(/lefteye|eye_l/i),
       rightEye: findBone(/righteye|eye_r/i),
+      leftHand: findBone(/(^|[:_])lefthand$/i),
+      rightHand: findBone(/(^|[:_])righthand$/i),
     };
     bonesRef.current = bones;
 
@@ -270,6 +295,30 @@ export function DracoCustomAvatar({
       b.hips.position.z = 0;
     }
 
+    // Report hand positions & pull progress when playing 'push' (pull/drag)
+    if (pullStateRef) {
+      const isPull = activeClip === "push";
+      pullStateRef.current.active = isPull;
+      if (isPull) {
+        const act = actionsMap.current.push;
+        const dur = act?.getClip().duration || 1;
+        pullStateRef.current.progress = THREE.MathUtils.clamp(
+          (act?.time ?? 0) / dur,
+          0,
+          1
+        );
+        const parentObj = rootRef.current?.parent;
+        if (b.leftHand && b.rightHand && parentObj) {
+          b.leftHand.getWorldPosition(tmpVecL);
+          b.rightHand.getWorldPosition(tmpVecR);
+          parentObj.worldToLocal(tmpVecL);
+          parentObj.worldToLocal(tmpVecR);
+          pullStateRef.current.leftHand.copy(tmpVecL);
+          pullStateRef.current.rightHand.copy(tmpVecR);
+        }
+      }
+    }
+
     // 4. Snapshot exact post-animation Head/Eye quaternions before cursor look-at
     if (b.head) pre.head.copy(b.head.quaternion);
     if (b.leftEye) pre.leftEye.copy(b.leftEye.quaternion);
@@ -342,11 +391,13 @@ export function DracoCustomAvatar({
       const baseBodyYaw =
         activeClip === "landing"
           ? -0.45
+          : activeClip === "push"
+          ? 0.55
           : activeClip === "running"
-          ? 0.5
-          : chapter === "about"
-            ? 0.12
-            : 0;
+            ? 0.5
+            : chapter === "about"
+              ? 0.12
+              : 0;
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         baseBodyYaw + (isPushups ? 0 : cx * 0.08),
