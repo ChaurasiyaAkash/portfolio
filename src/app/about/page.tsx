@@ -1,5 +1,15 @@
 import React from "react";
-import { BookOpen, Code2, Globe2, GraduationCap } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  FileText,
+  GraduationCap,
+  Layers,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
 import {
   getAdminPreviewState,
   getPortfolioSnapshot,
@@ -9,7 +19,7 @@ import { AboutStudyDeskClient } from "@/components/about/AboutStudyDeskClient";
 export const metadata = {
   title: "About",
   description:
-    "Academic profile, Just-in-Time teaching philosophy, technical stack, and PhD trajectory of Akash Chaurasia.",
+    "Who Akash Chaurasia is — background, working philosophy, technical stack, and direction toward a July 2027 PhD.",
 };
 
 export const dynamic = "force-dynamic";
@@ -21,10 +31,12 @@ export default async function AboutPage() {
   const stackGroups = [
     {
       title: "ML & Deep Learning",
+      accent: "Core Modeling",
       items: ["PyTorch", "TensorFlow", "NumPy", "Google Colab"],
     },
     {
       title: "Scientometrics & Data",
+      accent: "Science Mapping",
       items: [
         "Scopus",
         "VOSviewer",
@@ -37,6 +49,7 @@ export default async function AboutPage() {
     },
     {
       title: "Publishing & Engineering",
+      accent: "Scholarly Systems",
       items: ["LaTeX / Overleaf", "Git / GitHub", "Draw.io XML Diagrams"],
     },
   ];
@@ -45,130 +58,171 @@ export default async function AboutPage() {
     {
       id: "books",
       label: "Books",
-      subtitle: "Research Focus & PhD Direction",
+      subtitle: "Intellectual Direction",
       icon: "books" as const,
       summary:
-        "Bridging B.Tech IT foundations with M.Tech CSE research at NIT Delhi (9.15 CGPA) toward July 2027 full-time PhD supervision in Intelligent Transportation Systems, Privacy-Preserving Federated Learning, LLMs/VLMs, and Small-Object Computer Vision.",
+        "Guided by curiosity across mathematical foundations and intelligent systems — moving from undergraduate IT into postgraduate Computer Science research toward a full-time PhD starting July 2027.",
     },
     {
       id: "monitor",
       label: "Monitor",
-      subtitle: "Code, ML/DL Stack & Open-Source Tools",
+      subtitle: "Engineering Craft",
       icon: "monitor" as const,
       summary:
-        "Hands-on experimentation in PyTorch, TensorFlow, NumPy, YOLOv8-EMA-P2 architectures, MLOps dataset workflows, and reproducible scientometric disambiguation pipelines.",
+        "I treat theory and implementation as one continuous workflow: turning mathematical formulations into reproducible PyTorch/TensorFlow code, visual diagrams, and open-source tools.",
     },
     {
       id: "chalkboard",
       label: "Chalkboard",
-      subtitle: "Just-in-Time Teaching Philosophy",
+      subtitle: "Just-in-Time Pedagogy",
       icon: "chalkboard" as const,
       summary:
-        "Just-in-Time pedagogy: introducing formal mathematical derivations (gradients, Jacobian scaling, attention normalization) at the exact moment an algorithm requires them—applied in 3-hour Deep Learning lab sessions and Edge Computing curriculum design.",
+        "My learning and teaching philosophy is Just-in-Time clarity: introducing formal equations and derivations at the exact moment an algorithm or system demands them.",
     },
     {
       id: "globe",
       label: "Globe",
-      subtitle: "ITS & Remote-Sensing Land Suitability",
+      subtitle: "Real-World Grounding",
       icon: "globe" as const,
       summary:
-        "Connecting macro-level bibliometric science mapping (1,199 Scopus ITS studies) with physical sustainability challenges including EV battery thermal management and ecology-aware built-up land suitability.",
+        "Focused on research that scales outside isolated benchmarks — from decentralized mobility and privacy-preserving learning to ecological land suitability and global knowledge mapping.",
+    },
+  ];
+
+  const signposts = [
+    {
+      title: "Academic Timeline",
+      desc: "Degrees, GATE score, coursework & July 2027 targets",
+      href: "/education",
+      icon: GraduationCap,
+    },
+    {
+      title: "Research Areas",
+      desc: "6 active domains & interactive paper constellation",
+      href: "/research",
+      icon: Compass,
+    },
+    {
+      title: "Publications",
+      desc: "Published work, drafts in preparation & BibTeX",
+      href: "/publications",
+      icon: FileText,
+    },
+    {
+      title: "Teaching & Service",
+      desc: "Deep Learning labs, mentoring & curriculum design",
+      href: "/experience",
+      icon: Layers,
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-      <header className="max-w-3xl space-y-3">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">
-          The Study Desk
-        </p>
-        <h1 className="font-editorial text-4xl font-semibold text-ink">
-          About {snapshot.profile.name}
-        </h1>
-        <p className="text-base leading-relaxed text-ink-muted">
-          M.Tech Computer Science &amp; Engineering researcher at NIT Delhi,
-          preparing for full-time PhD admission in July 2027.
-        </p>
-      </header>
+      {/* Visual Identity & Direction Hero */}
+      <section className="academic-card overflow-hidden p-6 sm:p-8">
+        <div className="grid items-center gap-8 lg:grid-cols-12">
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center lg:col-span-6">
+            {snapshot.profile.avatar_fallback_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={snapshot.profile.avatar_fallback_url}
+                alt={snapshot.profile.name}
+                className="h-28 w-28 shrink-0 rounded-2xl border border-border object-cover shadow-sm"
+              />
+            )}
+            <div className="space-y-2">
+              <p className="font-mono text-xs uppercase tracking-widest text-accent">
+                Profile &amp; Direction
+              </p>
+              <h1 className="font-editorial text-3xl font-semibold text-ink sm:text-4xl">
+                {snapshot.profile.name}
+              </h1>
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <MapPin className="h-3.5 w-3.5 text-accent" />
+                {snapshot.profile.location} · Originally from Uttar Pradesh, India
+              </p>
+              <p className="font-editorial text-sm italic text-ink-muted">
+                &ldquo;{snapshot.profile.motto}&rdquo;
+              </p>
+            </div>
+          </div>
 
-      {/* Interactive 3D Study Desk + Accessible Hotspot Cards */}
-      <section className="mt-10">
+          {/* Visual Origin -> Present -> Horizon Flow (No GPAs/Timeline Duplication) */}
+          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-6">
+            <div className="rounded-xl border border-border bg-surface-elevated p-4">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                01 · Origin
+              </span>
+              <p className="mt-1 font-editorial text-base font-semibold text-ink">
+                IT Foundations
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Grounded in software engineering, systems, and applied ML fundamentals.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface-elevated p-4">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                02 · Present
+              </span>
+              <p className="mt-1 font-editorial text-base font-semibold text-ink">
+                NIT Delhi CSE
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Postgraduate researcher, Deep Learning lab TA, and Ekta author.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-accent/40 bg-accent-soft/40 p-4">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                03 · Horizon
+              </span>
+              <p className="mt-1 font-editorial text-base font-semibold text-ink">
+                July 2027 PhD
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Seeking full-time doctoral research in trustworthy AI &amp; ITS.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive 3D Study Desk — Philosophy & Lens */}
+      <section className="mt-12 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-accent">
+              The Study Desk
+            </p>
+            <h2 className="font-editorial text-2xl font-semibold text-ink sm:text-3xl">
+              How I Think, Build &amp; Teach
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+            <Sparkles className="h-3.5 w-3.5 text-accent" />
+            Interactive 3D workspace
+          </span>
+        </div>
+
         <AboutStudyDeskClient hotspots={hotspots} />
       </section>
 
-      {/* Concise Narrative Bio */}
-      <section className="mt-12 grid gap-6 lg:grid-cols-12">
-        <div className="academic-card space-y-4 p-6 lg:col-span-7">
-          <h2 className="font-editorial text-2xl font-semibold text-ink">
-            Academic Trajectory &amp; Philosophy
-          </h2>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            After earning a B.Tech in Information Technology (8.75 GPA, 2025) and
-            qualifying GATE 2025 CS (Score 605, AIR 3050), I joined the M.Tech
-            CSE program at the National Institute of Technology (NIT) Delhi,
-            maintaining a 9.15 CGPA across three semesters.
-          </p>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            My research explores how intelligent systems can remain both
-            mathematically grounded and practically deployable—spanning
-            trust-aware Federated Learning, Intelligent Transportation Systems,
-            agentic LLMs/VLMs, high-resolution small-object surveillance
-            detection, and large-corpus scientometrics.
-          </p>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            In parallel with research, I serve as a Teaching Assistant for Deep
-            Learning labs, mentor summer research interns, and author{" "}
-            <strong className="text-ink">Ekta</strong>, an AI encyclopedia built
-            around the <em>Theory → Mathematics → Code</em> progression.
-          </p>
-        </div>
-
-        <div className="academic-card space-y-4 p-6 lg:col-span-5">
-          <h2 className="font-editorial text-2xl font-semibold text-ink">
-            At a Glance
-          </h2>
-          <ul className="space-y-3 text-sm text-ink-muted">
-            <li className="flex items-start gap-2.5">
-              <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span>
-                <strong className="text-ink">Current:</strong> M.Tech CSE, NIT
-                Delhi (Expected May/June 2027)
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span>
-                <strong className="text-ink">Next Goal:</strong> Full-Time PhD
-                Admission (July 2027)
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Code2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span>
-                <strong className="text-ink">Pedagogy:</strong> Just-in-Time
-                mathematical &amp; coding instruction
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span>
-                <strong className="text-ink">Location:</strong>{" "}
-                {snapshot.profile.location}
-              </span>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* Technical Stack Matrix */}
+      {/* Visual Technical Stack Matrix (Unique to /about) */}
       <section className="mt-12">
-        <h2 className="mb-5 font-editorial text-2xl font-semibold text-ink">
-          Technical Stack Matrix
-        </h2>
+        <div className="mb-5 flex items-center gap-2">
+          <BookOpen className="h-5 w-5 text-accent" />
+          <h2 className="font-editorial text-2xl font-semibold text-ink">
+            Technical Stack &amp; Tooling
+          </h2>
+        </div>
         <div className="grid gap-5 md:grid-cols-3">
           {stackGroups.map((group) => (
             <div key={group.title} className="academic-card p-6">
-              <h3 className="font-editorial text-lg font-semibold text-ink">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                {group.accent}
+              </p>
+              <h3 className="mt-1 font-editorial text-lg font-semibold text-ink">
                 {group.title}
               </h3>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -183,6 +237,40 @@ export default async function AboutPage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Dedicated Page Signposts (Zero Cross-Page Duplication) */}
+      <section className="mt-12">
+        <p className="mb-4 font-mono text-xs uppercase tracking-widest text-accent">
+          Explore Detailed Records
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {signposts.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="academic-card group flex flex-col justify-between p-5 transition-colors hover:border-accent"
+              >
+                <div>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 font-editorial text-lg font-semibold text-ink group-hover:text-accent">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    {item.desc}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-accent">
+                  Open <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
     </div>

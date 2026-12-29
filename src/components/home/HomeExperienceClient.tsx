@@ -40,22 +40,22 @@ const CRAFTS = [
     id: "ai",
     num: "01",
     title: "AI & Federated Systems",
-    desc: "Designing trust-aware Federated Learning, LLM/VLM agents, and high-resolution YOLOv8-EMA-P2 perception pipelines.",
+    desc: "Building trust-aware Federated Learning, LLM/VLM agents, and high-resolution vision pipelines.",
     tags: ["PyTorch", "TensorFlow", "Federated Learning", "LLMs"],
   },
   {
     id: "sciento",
     num: "02",
     title: "Scientometrics & Networks",
-    desc: "Large-scale Scopus corpus disambiguation (1,199 papers, 4,479 authors) and Lotka/Price/Bradford bibliometric mapping.",
+    desc: "Disambiguated bibliometric mapping and collaboration structure analysis across large research corpora.",
     tags: ["Scopus", "VOSviewer", "CiteSpace", "Biblioshiny"],
   },
   {
     id: "pedagogy",
     num: "03",
     title: "Just-in-Time Pedagogy",
-    desc: "Delivering 3-hour Deep Learning labs at NIT Delhi and authoring Ekta — introducing formal math exactly when code demands it.",
-    tags: ["NIT Delhi TA", "Google Colab", "Ekta", "Edge Curriculum"],
+    desc: "Teaching Deep Learning labs and authoring Ekta — introducing formal math at the exact moment code needs it.",
+    tags: ["NIT Delhi TA", "Google Colab", "Ekta", "Curriculum"],
   },
 ];
 
@@ -76,7 +76,9 @@ export function HomeExperienceClient({
   const [activeWorkIdx, setActiveWorkIdx] = useState(0);
   const [activePathIdx, setActivePathIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
-  const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(null);
+  const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(
+    null
+  );
   const [isScrolling, setIsScrolling] = useState(false);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -85,7 +87,6 @@ export function HomeExperienceClient({
     setAtmosphere(theme === "dark" ? "night" : "day");
   }, [theme]);
 
-  // Track active scroll vs idle so animations switch & advance while scrolling and pause on final pose when idle
   useEffect(() => {
     if (!show3D) return;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -101,19 +102,20 @@ export function HomeExperienceClient({
     };
   }, [show3D]);
 
-  // Observe which chapter is centered in viewport
   useEffect(() => {
     if (!show3D) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("data-chapter") as CharacterChapter | null;
+            const id = entry.target.getAttribute(
+              "data-chapter"
+            ) as CharacterChapter | null;
             if (id) setActiveChapter(id);
           }
         }
       },
-      { threshold: 0.45 }
+      { threshold: 0.42 }
     );
 
     CHAPTERS.forEach((c) => {
@@ -124,7 +126,6 @@ export function HomeExperienceClient({
     return () => observer.disconnect();
   }, [show3D]);
 
-  // Optional auto-tour stepping through chapters
   useEffect(() => {
     if (!autoTour || !show3D) return;
     const timer = setInterval(() => {
@@ -142,7 +143,6 @@ export function HomeExperienceClient({
     }
   };
 
-  // Work showcase items combining projects & key publications
   const workSlides = [
     ...snapshot.projects.map((p) => ({
       id: p.id,
@@ -176,7 +176,7 @@ export function HomeExperienceClient({
   const pathStops = snapshot.education;
   const currentPath = pathStops[activePathIdx] ?? pathStops[0];
 
-  // Quick Academic View (clean, zero-WebGL, text-first)
+  // Quick Academic View
   if (!show3D) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
@@ -237,8 +237,8 @@ export function HomeExperienceClient({
   const textTone = isNight ? "text-[#edf0f5]" : "text-[#14161b]";
   const mutedTone = isNight ? "text-[#9aa3b2]" : "text-[#575d69]";
   const cardSurface = isNight
-    ? "bg-[#131720]/85 border-[#262e3d] text-[#edf0f5]"
-    : "bg-white/85 border-[#dfd9ce] text-[#14161b]";
+    ? "bg-[#131720]/82 border-[#262e3d] text-[#edf0f5]"
+    : "bg-white/82 border-[#dfd9ce] text-[#14161b]";
 
   const activeChapterIdx = CHAPTERS.findIndex((c) => c.id === activeChapter);
   const progressPct =
@@ -248,7 +248,7 @@ export function HomeExperienceClient({
 
   return (
     <div className={`relative ${textTone}`}>
-      {/* Fixed Full-Viewport 3D Character Stage (always tracks cursor) */}
+      {/* Fixed Full-Viewport 3D Stage */}
       <div className="fixed inset-0 top-16 z-0">
         <Home3DStage
           chapter={activeChapter}
@@ -256,12 +256,11 @@ export function HomeExperienceClient({
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
           actionOverride={actionOverride}
           isScrolling={isScrolling}
-          pushedLabel={currentWork?.title ?? "EKTA"}
           atmosphere={atmosphere}
         />
       </div>
 
-      {/* Scrollable Minimal Chapters */}
+      {/* Scrollable Chapters: on mobile pushed below upper 3D character zone (pt-[46vh]); on desktop tight left/right split */}
       <div className="relative z-10 pb-24">
         {/* 1. HERO */}
         <section
@@ -269,43 +268,38 @@ export function HomeExperienceClient({
             sectionRefs.current.hero = el;
           }}
           data-chapter="hero"
-          className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-between px-4 py-10 sm:px-6"
+          className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-20 sm:px-6 lg:justify-end lg:pt-10 lg:pb-24"
         >
-          <div className="pointer-events-none flex justify-end pt-4 sm:pr-12">
-            <div className={`hidden text-right text-xs font-medium italic sm:block ${mutedTone}`}>
-              <p>That&apos;s me.</p>
-              <p>Headphones on, mid-research.</p>
-            </div>
-          </div>
-
-          <div className="grid items-end gap-8 pb-10 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-6">
+          <div className="grid items-end gap-6 lg:grid-cols-12">
+            <div className="space-y-2.5 lg:col-span-5">
               <p className="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
-                {snapshot.profile.name} · July 2027 PhD Applicant
+                {snapshot.profile.name} · July 2027 PhD
               </p>
-              <h1 className="font-editorial text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              <h1 className="font-editorial text-3xl font-semibold leading-[1.06] tracking-tight sm:text-5xl">
                 I research &amp; build the whole system.
               </h1>
             </div>
 
-            <div className="space-y-5 lg:col-span-5 lg:col-start-8">
-              <p className={`text-sm leading-relaxed sm:text-base ${mutedTone}`}>
-                M.Tech CSE @ NIT Delhi (9.15 CGPA). Bridging Intelligent
+            <div
+              className={`space-y-4 rounded-2xl border p-5 backdrop-blur-md lg:col-span-5 lg:col-start-8 ${cardSurface}`}
+            >
+              <p className={`text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
+                M.Tech CSE researcher at NIT Delhi bridging Intelligent
                 Transportation Systems, Federated Learning, LLMs/VLMs, and
-                reproducible deep-learning engineering.
+                reproducible engineering.
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={() => scrollToChapter("work")}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#14161b] px-5 py-2.5 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-accent dark:text-slate-950"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#14161b] px-4 py-2 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-accent dark:text-slate-950"
                 >
                   <span>Explore Work</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <Link
                   href="/cv"
-                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-semibold backdrop-blur-md transition-colors ${cardSurface}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold transition-colors hover:border-accent"
                 >
                   <FileDown className="h-3.5 w-3.5 text-accent" />
                   <span>Academic CV</span>
@@ -315,53 +309,34 @@ export function HomeExperienceClient({
           </div>
         </section>
 
-        {/* 2. ABOUT */}
+        {/* 2. ABOUT (Short Personal Context Only — Full Details on /about) */}
         <section
           ref={(el) => {
             sectionRefs.current.about = el;
           }}
           data-chapter="about"
-          className="mx-auto flex min-h-screen max-w-6xl items-center px-4 py-16 sm:px-6"
+          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <div className="ml-auto w-full max-w-xl space-y-6">
-            <div className={`rounded-2xl border p-6 backdrop-blur-md sm:p-8 ${cardSurface}`}>
+          <div className="w-full lg:ml-auto lg:w-[46%]">
+            <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
               <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
                 · About ·
               </p>
-              <h2 className="mt-2 font-editorial text-3xl font-semibold leading-tight sm:text-4xl">
+              <h2 className="mt-2 font-editorial text-2xl font-semibold leading-tight sm:text-3xl">
                 From mathematical theory to the last line of code.
               </h2>
-              <p className={`mt-4 text-sm leading-relaxed ${mutedTone}`}>
-                B.Tech IT (8.75 GPA), GATE 2025 CS (Score 605 · AIR 3050), and
-                M.Tech CSE researcher at NIT Delhi. Seeking July 2027 full-time
-                PhD supervision in trustworthy AI, ITS, and multimodal models.
+              <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
+                Originally from Uttar Pradesh and now conducting postgraduate CSE
+                research at NIT Delhi. I combine analytical clarity with systems
+                engineering, preparing for a full-time PhD starting July 2027.
               </p>
-
-              <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border/50 pt-5">
-                <div>
-                  <p className="font-editorial text-3xl font-semibold">9.15</p>
-                  <p className={`font-mono text-[11px] uppercase ${mutedTone}`}>
-                    M.Tech CGPA (NIT Delhi)
-                  </p>
-                </div>
-                <div>
-                  <p className="font-editorial text-3xl font-semibold">605</p>
-                  <p className={`font-mono text-[11px] uppercase ${mutedTone}`}>
-                    GATE 2025 CS (AIR 3050)
-                  </p>
-                </div>
-                <div>
-                  <p className="font-editorial text-3xl font-semibold">5</p>
-                  <p className={`font-mono text-[11px] uppercase ${mutedTone}`}>
-                    Papers &amp; Drafts
-                  </p>
-                </div>
-                <div>
-                  <p className="font-editorial text-3xl font-semibold">2027</p>
-                  <p className={`font-mono text-[11px] uppercase ${mutedTone}`}>
-                    July PhD Target
-                  </p>
-                </div>
+              <div className="mt-4 flex flex-wrap gap-4 border-t border-border/50 pt-4 text-xs font-semibold text-accent">
+                <Link href="/about" className="inline-flex items-center gap-1 hover:underline">
+                  Full Profile &amp; Stack <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/education" className="inline-flex items-center gap-1 hover:underline">
+                  Academic Timeline <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </div>
           </div>
@@ -373,13 +348,12 @@ export function HomeExperienceClient({
             sectionRefs.current.crafts = el;
           }}
           data-chapter="crafts"
-          className="relative mx-auto flex min-h-screen max-w-6xl items-center px-4 py-16 sm:px-6"
+          className="relative mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <p className="pointer-events-none select-none font-editorial text-5xl font-semibold opacity-10 sm:text-7xl">
-            Three crafts, one workflow.
-          </p>
-
-          <div className="ml-auto w-full max-w-md space-y-2.5">
+          <div className="w-full space-y-2.5 lg:ml-auto lg:w-[44%]">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
+              · Three Crafts, One Workflow ·
+            </p>
             {CRAFTS.map((craft, idx) => {
               const active = idx === activeCraftIdx;
               return (
@@ -387,20 +361,20 @@ export function HomeExperienceClient({
                   key={craft.id}
                   type="button"
                   onClick={() => setActiveCraftIdx(idx)}
-                  className={`w-full rounded-2xl border p-4 text-left backdrop-blur-md transition-all ${cardSurface} ${
-                    active ? "ring-2 ring-accent" : "opacity-80 hover:opacity-100"
+                  className={`w-full rounded-2xl border p-3.5 text-left backdrop-blur-md transition-all ${cardSurface} ${
+                    active ? "ring-2 ring-accent" : "opacity-85 hover:opacity-100"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-bold text-accent">
                       {craft.num}
                     </span>
-                    <span className="font-editorial text-lg font-semibold">
+                    <span className="font-editorial text-base font-semibold">
                       {craft.title}
                     </span>
                   </div>
                   {active && (
-                    <div className="mt-3 space-y-3">
+                    <div className="mt-2.5 space-y-2">
                       <p className={`text-xs leading-relaxed ${mutedTone}`}>
                         {currentCraft.desc}
                       </p>
@@ -428,13 +402,12 @@ export function HomeExperienceClient({
             sectionRefs.current.research = el;
           }}
           data-chapter="research"
-          className="relative mx-auto flex min-h-screen max-w-6xl items-center px-4 py-16 sm:px-6"
+          className="relative mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <p className="pointer-events-none select-none font-editorial text-5xl font-semibold opacity-10 sm:text-7xl">
-            Six research fronts.
-          </p>
-
-          <div className="ml-auto w-full max-w-md space-y-2">
+          <div className="w-full space-y-2 lg:ml-auto lg:w-[44%]">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
+              · Six Research Fronts ·
+            </p>
             {snapshot.researchDomains.map((dom, idx) => {
               const active = idx === activeDomainIdx;
               return (
@@ -442,15 +415,15 @@ export function HomeExperienceClient({
                   key={dom.id}
                   type="button"
                   onClick={() => setActiveDomainIdx(idx)}
-                  className={`w-full rounded-2xl border p-3.5 text-left backdrop-blur-md transition-all ${cardSurface} ${
-                    active ? "ring-2 ring-accent" : "opacity-80 hover:opacity-100"
+                  className={`w-full rounded-2xl border p-3 text-left backdrop-blur-md transition-all ${cardSurface} ${
+                    active ? "ring-2 ring-accent" : "opacity-85 hover:opacity-100"
                   }`}
                 >
-                  <p className="font-editorial text-base font-semibold">
+                  <p className="font-editorial text-sm font-semibold sm:text-base">
                     {dom.title}
                   </p>
                   {active && currentDomain && (
-                    <div className="mt-2 space-y-2">
+                    <div className="mt-1.5 space-y-1.5">
                       <p className={`text-xs leading-relaxed ${mutedTone}`}>
                         {currentDomain.summary}
                       </p>
@@ -458,7 +431,7 @@ export function HomeExperienceClient({
                         href="/research"
                         className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-accent hover:underline"
                       >
-                        Open Constellation Map →
+                        Constellation Map →
                       </Link>
                     </div>
                   )}
@@ -468,28 +441,19 @@ export function HomeExperienceClient({
           </div>
         </section>
 
-        {/* 5. SELECTED WORK */}
+        {/* 5. SELECTED WORK (Pushed Wooden CS & Math Bookshelf + Clean Right Showcase) */}
         <section
           ref={(el) => {
             sectionRefs.current.work = el;
           }}
           data-chapter="work"
-          className="mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-4 py-16 sm:px-6"
+          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <div className="mb-6">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-              · Selected Work ·
-            </p>
-            <h2 className="font-editorial text-3xl font-semibold sm:text-4xl">
-              Things I&apos;ve built &amp; written.
-            </h2>
-          </div>
-
           {currentWork && (
-            <div className="ml-auto w-full max-w-2xl">
-              <div className={`rounded-3xl border p-6 backdrop-blur-md sm:p-8 ${cardSurface}`}>
+            <div className="w-full lg:ml-auto lg:w-[46%]">
+              <div className={`rounded-3xl border p-6 backdrop-blur-md ${cardSurface}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-accent-soft px-3 py-1 font-mono text-[11px] font-semibold text-accent">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 font-mono text-[10px] font-semibold text-accent">
                     {currentWork.badge}
                   </span>
                   <span className={`font-mono text-xs ${mutedTone}`}>
@@ -498,28 +462,28 @@ export function HomeExperienceClient({
                   </span>
                 </div>
 
-                <h3 className="mt-4 font-editorial text-2xl font-semibold sm:text-3xl">
+                <h2 className="mt-3 font-editorial text-2xl font-semibold">
                   {currentWork.title}
-                </h3>
+                </h2>
                 <p className="mt-1 font-mono text-xs text-accent">
                   {currentWork.subtitle}
                 </p>
-                <p className={`mt-4 text-sm leading-relaxed ${mutedTone}`}>
+                <p className={`mt-3 text-xs leading-relaxed sm:text-sm ${mutedTone}`}>
                   {currentWork.desc}
                 </p>
 
-                <div className="mt-5 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap gap-1.5">
                   {currentWork.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-lg border border-border/60 px-2.5 py-1 font-mono text-[11px]"
+                      className="rounded-lg border border-border/60 px-2 py-0.5 font-mono text-[10px]"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border/50 pt-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-4">
                   <Link
                     href={currentWork.href}
                     className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white dark:text-slate-950"
@@ -555,21 +519,15 @@ export function HomeExperienceClient({
             sectionRefs.current.path = el;
           }}
           data-chapter="path"
-          className="mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-4 py-16 sm:px-6"
+          className="mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-16 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <div className="mb-6">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-              · The Path ·
-            </p>
-            <h2 className="font-editorial text-3xl font-semibold sm:text-4xl">
-              Where I&apos;ve been.
-            </h2>
-          </div>
-
           {currentPath && (
-            <div className="ml-auto w-full max-w-lg space-y-4">
+            <div className="w-full lg:ml-auto lg:w-[46%]">
               <div className={`rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
-                <div className="flex items-center justify-between">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
+                  · Where I&apos;ve Been ·
+                </p>
+                <div className="mt-2 flex items-center justify-between">
                   <span className="font-mono text-xs font-semibold text-accent">
                     {currentPath.year_label}
                   </span>
@@ -579,17 +537,12 @@ export function HomeExperienceClient({
                     </span>
                   )}
                 </div>
-                <h3 className="mt-2 font-editorial text-2xl font-semibold">
+                <h2 className="mt-2 font-editorial text-2xl font-semibold">
                   {currentPath.title}
-                </h3>
+                </h2>
                 <p className={`mt-1 text-xs font-medium ${mutedTone}`}>
                   {currentPath.institution}
                 </p>
-                {currentPath.details_json.highlights?.[0] && (
-                  <p className={`mt-3 text-sm leading-relaxed ${mutedTone}`}>
-                    {currentPath.details_json.highlights[0]}
-                  </p>
-                )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-4">
                   <div className="flex gap-1.5">
                     {pathStops.map((stop, idx) => (
@@ -625,20 +578,22 @@ export function HomeExperienceClient({
             sectionRefs.current.contact = el;
           }}
           data-chapter="contact"
-          className="mx-auto flex min-h-[85vh] max-w-6xl items-center px-4 py-16 sm:px-6"
+          className="mx-auto flex min-h-[82vh] max-w-6xl flex-col justify-end px-4 pt-[46vh] pb-20 sm:px-6 lg:justify-center lg:pt-12"
         >
-          <div className="max-w-lg space-y-5">
+          <div
+            className={`max-w-md space-y-4 rounded-2xl border p-6 backdrop-blur-md lg:border-transparent lg:bg-transparent lg:p-0 lg:backdrop-blur-none ${cardSurface}`}
+          >
             <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
               · Let&apos;s Collaborate ·
             </p>
-            <h2 className="font-editorial text-5xl font-semibold tracking-tight sm:text-6xl">
+            <h2 className="font-editorial text-4xl font-semibold tracking-tight sm:text-6xl">
               Say hi.
             </h2>
-            <p className={`text-sm leading-relaxed sm:text-base ${mutedTone}`}>
+            <p className={`text-xs leading-relaxed sm:text-base ${mutedTone}`}>
               Open to July 2027 full-time PhD supervision, Pre-Doc / RA
               discussions, and research collaborations.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/contact"
                 className="inline-flex items-center gap-2 rounded-full bg-[#a3e635] px-5 py-2.5 text-xs font-bold text-[#14161b] transition-transform hover:-translate-y-0.5"
@@ -662,11 +617,11 @@ export function HomeExperienceClient({
       <div
         className={`fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md ${
           isNight
-            ? "border-[#262e3d] bg-[#0c0f14]/85 text-[#edf0f5]"
-            : "border-[#dfd9ce] bg-[#faf8f5]/85 text-[#14161b]"
+            ? "border-[#262e3d] bg-[#0c0f14]/88 text-[#edf0f5]"
+            : "border-[#dfd9ce] bg-[#faf8f5]/88 text-[#14161b]"
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <button
             type="button"
             onClick={() => setAutoTour((v) => !v)}
@@ -680,7 +635,25 @@ export function HomeExperienceClient({
             )}
           </button>
 
-          {/* Interactive Chapter Rail */}
+          {/* Mobile compact chapter pills */}
+          <div className="flex flex-1 gap-1 overflow-x-auto sm:hidden">
+            {CHAPTERS.map((chap) => (
+              <button
+                key={chap.id}
+                type="button"
+                onClick={() => scrollToChapter(chap.id)}
+                className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] font-semibold ${
+                  chap.id === activeChapter
+                    ? "bg-accent text-white dark:text-slate-950"
+                    : "text-ink-muted"
+                }`}
+              >
+                {chap.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Desktop interactive chapter rail */}
           <div className="relative hidden flex-1 items-center justify-between sm:flex">
             <div className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 bg-border" />
             <div
@@ -715,21 +688,23 @@ export function HomeExperienceClient({
             })}
           </div>
 
-          {/* Day / Dusk / Night + Action Switcher */}
+          {/* Pose + Day/Dusk/Night Switcher */}
           <div className="flex shrink-0 items-center gap-2">
             <select
               aria-label="Avatar action"
               value={actionOverride ?? ""}
               onChange={(e) =>
-                setActionOverride((e.target.value || null) as AvatarActionName | null)
+                setActionOverride(
+                  (e.target.value || null) as AvatarActionName | null
+                )
               }
-              className="hidden rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] text-ink sm:block"
+              className="hidden rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] text-ink md:block"
             >
               <option value="">Auto Pose</option>
               <option value="landing">Landing (Hero)</option>
               <option value="explaining">Explaining (About/Research)</option>
               <option value="presenting">Presenting (Crafts)</option>
-              <option value="push">Push (Work)</option>
+              <option value="push">Push Bookshelf (Work)</option>
               <option value="running">Running (Path)</option>
               <option value="communicate">Say Hi (Contact)</option>
               <option value="pushups">Pushups</option>
@@ -741,7 +716,7 @@ export function HomeExperienceClient({
                   key={mode}
                   type="button"
                   onClick={() => setAtmosphere(mode)}
-                  className={`rounded-full px-2.5 py-1 uppercase transition-colors ${
+                  className={`rounded-full px-2 py-1 uppercase transition-colors ${
                     atmosphere === mode
                       ? "bg-accent font-semibold text-white dark:text-slate-950"
                       : "text-ink-muted hover:text-ink"

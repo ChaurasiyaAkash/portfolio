@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Float, Html, RoundedBox, Text } from "@react-three/drei";
 import * as THREE from "three";
@@ -17,6 +17,57 @@ import {
 } from "@/components/three/ScholarCharacter3D";
 
 export type StudioAtmosphere = "day" | "dusk" | "night";
+
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 1024);
+    check();
+    window.addEventListener("resize", check, { passive: true });
+    return () => window.removeEventListener("resize", check);
+  }, []);
+  return isMobile;
+}
+
+/**
+ * Procedural warm walnut/oak wood-grain CanvasTexture for realistic bookshelf surfaces
+ */
+function useWoodTexture() {
+  return useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    // Base warm walnut tone
+    ctx.fillStyle = "#6d4428";
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle organic wood grain fibers
+    for (let y = 0; y < 512; y += 2) {
+      const wave = Math.sin(y * 0.045) * 14 + Math.cos(y * 0.13) * 6;
+      const alpha = 0.06 + ((Math.sin(y * 0.21) + 1) * 0.04);
+      ctx.fillStyle = y % 6 === 0 ? `rgba(42, 23, 12, ${alpha})` : `rgba(138, 92, 56, ${alpha})`;
+      ctx.fillRect(0, y + wave * 0.1, 512, 2);
+    }
+
+    // Subtle vertical plank seams & grain streaks
+    for (let i = 0; i < 45; i++) {
+      const x = (i * 73) % 512;
+      const y = (i * 41) % 512;
+      ctx.fillStyle = "rgba(38, 20, 10, 0.14)";
+      ctx.fillRect(x, y, 2, 90 + (i % 60));
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+}
 
 function Keycap3D({
   position,
@@ -55,7 +106,6 @@ function Keycap3D({
   return (
     <Float speed={floatSpeed} rotationIntensity={0.12} floatIntensity={0.35}>
       <group ref={ref} position={position} rotation={rotation}>
-        {/* Keycap Base */}
         <RoundedBox
           castShadow
           receiveShadow
@@ -65,7 +115,6 @@ function Keycap3D({
         >
           <meshStandardMaterial color={color} roughness={0.38} metalness={0.08} />
         </RoundedBox>
-        {/* Keycap Top Dish */}
         <RoundedBox
           castShadow
           position={[0, size * 0.28, 0]}
@@ -93,7 +142,6 @@ function Keycap3D({
 function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
   return (
     <group>
-      {/* Low Studio Keycap Platform under Character Feet */}
       <group position={[0, -1.18, 0]}>
         <RoundedBox
           castShadow
@@ -115,7 +163,6 @@ function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
         </RoundedBox>
       </group>
 
-      {/* Floating Mechanical Keycaps */}
       <Keycap3D
         position={[-1.75, 0.85, -0.7]}
         rotation={[0.35, 0.4, -0.25]}
@@ -171,13 +218,11 @@ function HeroProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) {
 
 function AboutDeskProps() {
   return (
-    <group position={[-0.7, -0.98, -0.15]} rotation={[0, 0.45, 0]}>
-      {/* Desk Top */}
+    <group position={[-0.75, -0.98, -0.15]} rotation={[0, 0.45, 0]}>
       <mesh castShadow receiveShadow position={[-0.65, 0.72, 0.35]}>
         <boxGeometry args={[2.1, 0.06, 1.05]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.45} />
       </mesh>
-      {/* Desk Legs */}
       <mesh castShadow position={[-1.6, 0.35, -0.1]}>
         <boxGeometry args={[0.06, 0.72, 0.06]} />
         <meshStandardMaterial color="#cbd5e1" />
@@ -187,7 +232,6 @@ function AboutDeskProps() {
         <meshStandardMaterial color="#cbd5e1" />
       </mesh>
 
-      {/* Ultrawide Monitor */}
       <group position={[-0.68, 1.15, 0.06]}>
         <mesh castShadow position={[0, -0.26, 0]}>
           <boxGeometry args={[0.12, 0.3, 0.08]} />
@@ -197,7 +241,6 @@ function AboutDeskProps() {
           <boxGeometry args={[1.22, 0.58, 0.04]} />
           <meshStandardMaterial color="#0f172a" roughness={0.35} />
         </mesh>
-        {/* Code Screen */}
         <mesh position={[0, 0, 0.024]}>
           <planeGeometry args={[1.14, 0.5]} />
           <meshStandardMaterial
@@ -220,13 +263,11 @@ function AboutDeskProps() {
         </mesh>
       </group>
 
-      {/* Red Coffee Mug */}
       <mesh castShadow position={[-1.42, 0.83, 0.48]}>
         <cylinderGeometry args={[0.055, 0.05, 0.14, 16]} />
         <meshStandardMaterial color="#dc2626" roughness={0.3} />
       </mesh>
 
-      {/* RGB Desk Mat */}
       <mesh position={[-0.65, 0.755, 0.56]}>
         <boxGeometry args={[0.85, 0.01, 0.34]} />
         <meshStandardMaterial color="#18181b" emissive="#6d28d9" emissiveIntensity={0.25} />
@@ -245,7 +286,6 @@ function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) 
 
   return (
     <group ref={group}>
-      {/* Code Emblem </> */}
       <Float speed={1.8} floatIntensity={0.4}>
         <group position={[-1.05, 0.55, 0.15]}>
           <RoundedBox castShadow args={[0.62, 0.44, 0.1]} radius={0.08}>
@@ -256,16 +296,12 @@ function CraftsProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }) 
           </Text>
         </group>
       </Float>
-
-      {/* AI / Science Node */}
       <Float speed={2.1} floatIntensity={0.45}>
         <mesh castShadow position={[0.75, 0.9, -0.25]}>
           <octahedronGeometry args={[0.24, 0]} />
           <meshStandardMaterial color="#a3e635" roughness={0.25} metalness={0.2} />
         </mesh>
       </Float>
-
-      {/* Motion Play Badge */}
       <Float speed={1.5} floatIntensity={0.35}>
         <mesh castShadow position={[0.58, 0.25, 0.25]} rotation={[0, -0.4, 0.2]}>
           <torusGeometry args={[0.18, 0.055, 14, 32]} />
@@ -319,7 +355,6 @@ function ResearchProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> }
 function PathProps() {
   return (
     <group position={[0, -1.0, 0]}>
-      {/* Glowing Purple Path Ribbon */}
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[8, 0.12]} />
         <meshStandardMaterial color="#6d28d9" emissive="#6d28d9" emissiveIntensity={0.35} />
@@ -362,84 +397,176 @@ function ContactProps({ cursor }: { cursor: React.MutableRefObject<CursorRef> })
   );
 }
 
-function PushedWorkBlock({
+interface BookSpec {
+  title: string;
+  color: string;
+  w: number;
+  h: number;
+  tilt?: number;
+}
+
+const CS_MATH_SHELVES: BookSpec[][] = [
+  // Top shelf: Mathematics & Foundations
+  [
+    { title: "LINEAR ALG", color: "#1e3a8a", w: 0.11, h: 0.31 },
+    { title: "PROBABILITY", color: "#7f1d1d", w: 0.1, h: 0.29 },
+    { title: "CALCULUS", color: "#14532d", w: 0.12, h: 0.32 },
+    { title: "DISCRETE", color: "#92400e", w: 0.095, h: 0.27 },
+    { title: "GRAPH THY", color: "#312e81", w: 0.105, h: 0.3 },
+    { title: "OPTIMIZ.", color: "#3f3f46", w: 0.11, h: 0.28, tilt: -0.1 },
+  ],
+  // Middle shelf: AI, ML & Systems
+  [
+    { title: "DEEP LEARN", color: "#4c1d95", w: 0.125, h: 0.32 },
+    { title: "TRANSFORM", color: "#0f766e", w: 0.11, h: 0.3 },
+    { title: "ALGORITHMS", color: "#991b1b", w: 0.13, h: 0.33 },
+    { title: "FEDERATED", color: "#1e40af", w: 0.1, h: 0.28 },
+    { title: "DISTRIB.SYS", color: "#365314", w: 0.115, h: 0.29, tilt: -0.08 },
+  ],
+  // Bottom shelf: Vision, DB & Scientometrics
+  [
+    { title: "COMP.VISION", color: "#155e75", w: 0.11, h: 0.31 },
+    { title: "DATABASES", color: "#7c2d12", w: 0.12, h: 0.3 },
+    { title: "OS DESIGN", color: "#1f2937", w: 0.11, h: 0.29 },
+    { title: "SCIENTOMET", color: "#581c87", w: 0.105, h: 0.28 },
+    { title: "COMPILERS", color: "#b45309", w: 0.1, h: 0.27, tilt: -0.12 },
+  ],
+];
+
+function PushedBookshelf({
   pushStateRef,
   active,
-  label,
 }: {
   pushStateRef: React.MutableRefObject<PushState>;
   active: boolean;
-  label: string;
 }) {
-  const blockRef = useRef<THREE.Group>(null);
+  const shelfRef = useRef<THREE.Group>(null);
+  const woodTex = useWoodTexture();
   const pushDirX = Math.sin(0.55);
   const pushDirZ = Math.cos(0.55);
 
   useFrame((_, delta) => {
-    if (!active || !blockRef.current) return;
+    if (!active || !shelfRef.current) return;
     const p = pushStateRef.current.progress;
     const hm = pushStateRef.current.handMid;
-    // Place the 3D monolith directly in front of Akash's palms and slide forward along his push direction
-    const forwardDist = 0.56 + p * 0.55;
+    // Bookshelf sits directly in front of Akash's palms and slides forward as he pushes
+    const forwardDist = 0.5 + p * 0.55;
     const targetX = hm.x + pushDirX * forwardDist;
     const targetZ = hm.z + pushDirZ * forwardDist;
     const k = 1 - Math.exp(-10 * delta);
 
-    blockRef.current.position.x = THREE.MathUtils.lerp(
-      blockRef.current.position.x,
+    shelfRef.current.position.x = THREE.MathUtils.lerp(
+      shelfRef.current.position.x,
       targetX,
       k
     );
-    blockRef.current.position.z = THREE.MathUtils.lerp(
-      blockRef.current.position.z,
+    shelfRef.current.position.z = THREE.MathUtils.lerp(
+      shelfRef.current.position.z,
       targetZ,
       k
     );
   });
 
   if (!active) return null;
-  const shortLabel = label.length > 18 ? `${label.slice(0, 16)}…` : label;
+
+  const woodColor = woodTex ? "#b88a64" : "#6d4428";
 
   return (
     <group
-      ref={blockRef}
-      position={[0.45, -0.58, 0.72]}
-      rotation={[0, 0.55, 0]}
+      ref={shelfRef}
+      position={[0.45, -0.34, 0.68]}
+      rotation={[0, 0.55 - Math.PI / 2, 0]}
     >
-      {/* Sleek 3D Studio Monolith Crate */}
-      <RoundedBox castShadow receiveShadow args={[0.92, 0.92, 0.92]} radius={0.1}>
-        <meshStandardMaterial color="#18181b" roughness={0.35} metalness={0.2} />
-      </RoundedBox>
-      {/* Lime Accent Cap */}
-      <RoundedBox
-        castShadow
-        position={[0, 0.48, 0]}
-        args={[0.74, 0.08, 0.74]}
-        radius={0.04}
-      >
-        <meshStandardMaterial color="#a3e635" roughness={0.3} />
-      </RoundedBox>
-      {/* Embossed 3D Label facing front-right */}
-      <Text
-        position={[0, 0.08, 0.47]}
-        fontSize={0.095}
-        maxWidth={0.78}
-        textAlign="center"
-        color="#f8fafc"
-        anchorX="center"
-        anchorY="middle"
-      >
-        {shortLabel}
-      </Text>
-      <Text
-        position={[0, -0.18, 0.47]}
-        fontSize={0.065}
-        color="#a3e635"
-        anchorX="center"
-        anchorY="middle"
-      >
-        SHIPPED WORK
-      </Text>
+      {/* Back Panel */}
+      <mesh castShadow receiveShadow position={[0, 0.04, -0.19]}>
+        <boxGeometry args={[1.08, 1.44, 0.04]} />
+        <meshStandardMaterial
+          map={woodTex ?? undefined}
+          color={woodColor}
+          roughness={0.72}
+          metalness={0.04}
+        />
+      </mesh>
+      {/* Left Side Wall */}
+      <mesh castShadow receiveShadow position={[-0.52, 0.04, 0]}>
+        <boxGeometry args={[0.05, 1.44, 0.42]} />
+        <meshStandardMaterial
+          map={woodTex ?? undefined}
+          color={woodColor}
+          roughness={0.68}
+          metalness={0.05}
+        />
+      </mesh>
+      {/* Right Side Wall */}
+      <mesh castShadow receiveShadow position={[0.52, 0.04, 0]}>
+        <boxGeometry args={[0.05, 1.44, 0.42]} />
+        <meshStandardMaterial
+          map={woodTex ?? undefined}
+          color={woodColor}
+          roughness={0.68}
+          metalness={0.05}
+        />
+      </mesh>
+      {/* Top Crown Shelf */}
+      <mesh castShadow receiveShadow position={[0, 0.74, 0]}>
+        <boxGeometry args={[1.14, 0.06, 0.46]} />
+        <meshStandardMaterial
+          map={woodTex ?? undefined}
+          color={woodColor}
+          roughness={0.62}
+          metalness={0.06}
+        />
+      </mesh>
+      {/* Bottom Plinth & Inner Shelf Planks */}
+      {[-0.64, -0.38, 0.04, 0.36].map((yPos, idx) => (
+        <mesh key={idx} castShadow receiveShadow position={[0, yPos, 0]}>
+          <boxGeometry args={[1.04, idx === 0 ? 0.08 : 0.036, 0.4]} />
+          <meshStandardMaterial
+            map={woodTex ?? undefined}
+            color={woodColor}
+            roughness={0.66}
+            metalness={0.05}
+          />
+        </mesh>
+      ))}
+
+      {/* CS & Mathematics Books on All 3 Bays */}
+      {CS_MATH_SHELVES.map((bay, bayIdx) => {
+        const baseY = bayIdx === 0 ? 0.38 : bayIdx === 1 ? 0.06 : -0.36;
+        let cursorX = -0.44;
+        return bay.map((book) => {
+          const x = cursorX + book.w / 2;
+          cursorX += book.w + 0.018;
+          return (
+            <group
+              key={book.title}
+              position={[x, baseY + book.h / 2, 0.02]}
+              rotation={[0, 0, book.tilt ?? 0]}
+            >
+              {/* Book Cover */}
+              <RoundedBox castShadow args={[book.w, book.h, 0.28]} radius={0.012}>
+                <meshStandardMaterial color={book.color} roughness={0.55} />
+              </RoundedBox>
+              {/* Paper Pages Edge (Top & Front Inset) */}
+              <mesh position={[0, book.h / 2 - 0.004, 0]}>
+                <boxGeometry args={[book.w * 0.78, 0.01, 0.26]} />
+                <meshStandardMaterial color="#f5f0e6" roughness={0.9} />
+              </mesh>
+              {/* Spine Gold/Cream Title */}
+              <Text
+                position={[0, 0, 0.145]}
+                rotation={[0, 0, Math.PI / 2]}
+                fontSize={0.034}
+                color="#f8fafc"
+                anchorX="center"
+                anchorY="middle"
+              >
+                {book.title}
+              </Text>
+            </group>
+          );
+        });
+      })}
     </group>
   );
 }
@@ -449,14 +576,14 @@ function StageRig({
   avatarGlbUrl,
   actionOverride,
   isScrolling,
-  pushedLabel,
+  isMobile,
   cursor,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   actionOverride?: AvatarActionName | null;
   isScrolling: boolean;
-  pushedLabel: string;
+  isMobile: boolean;
   cursor: React.MutableRefObject<CursorRef>;
 }) {
   const stageGroup = useRef<THREE.Group>(null);
@@ -469,19 +596,22 @@ function StageRig({
     actionOverride === "push" || (!actionOverride && chapter === "work");
 
   useFrame((state) => {
-    // Smooth camera & character horizontal placement per chapter (matching screencast framing)
-    const targetCharX =
-      chapter === "hero"
-        ? -0.25
-        : chapter === "about"
-        ? -0.75
-        : chapter === "crafts" || chapter === "research"
+    // Responsive framing: center cleanly in upper half on mobile, left-balanced split on desktop
+    const targetCharX = isMobile
+      ? chapter === "work"
         ? -0.35
-        : chapter === "work"
-        ? -1.45
-        : chapter === "path"
-        ? -0.9
-        : 1.05; // contact sits on right
+        : 0
+      : chapter === "hero"
+      ? -0.35
+      : chapter === "about"
+      ? -0.95
+      : chapter === "crafts" || chapter === "research"
+      ? -0.95
+      : chapter === "work"
+      ? -1.3
+      : chapter === "path"
+      ? -1.05
+      : 1.05;
 
     if (stageGroup.current) {
       stageGroup.current.position.x = THREE.MathUtils.lerp(
@@ -491,18 +621,26 @@ function StageRig({
       );
     }
 
-    // Subtle pointer camera parallax
+    const baseCamY = isMobile ? 0.35 : 0.42;
+    const baseCamZ = isMobile ? 5.65 : 4.45;
+    const lookY = isMobile ? -0.68 : 0.02;
+
     state.camera.position.x = THREE.MathUtils.lerp(
       state.camera.position.x,
-      cursor.current.x * 0.22,
+      cursor.current.x * 0.18,
       0.05
     );
     state.camera.position.y = THREE.MathUtils.lerp(
       state.camera.position.y,
-      0.38 + cursor.current.y * 0.14,
+      baseCamY + cursor.current.y * 0.12,
       0.05
     );
-    state.camera.lookAt(0, 0.02, 0);
+    state.camera.position.z = THREE.MathUtils.lerp(
+      state.camera.position.z,
+      baseCamZ,
+      0.08
+    );
+    state.camera.lookAt(0, lookY, 0);
   });
 
   return (
@@ -528,16 +666,11 @@ function StageRig({
         )}
       </Suspense>
 
-      <PushedWorkBlock
-        pushStateRef={pushStateRef}
-        active={isPushActive}
-        label={pushedLabel}
-      />
-
       {chapter === "hero" && <HeroProps cursor={cursor} />}
       {chapter === "about" && <AboutDeskProps />}
       {chapter === "crafts" && <CraftsProps cursor={cursor} />}
       {chapter === "research" && <ResearchProps cursor={cursor} />}
+      <PushedBookshelf pushStateRef={pushStateRef} active={isPushActive} />
       {chapter === "path" && <PathProps />}
       {chapter === "contact" && <ContactProps cursor={cursor} />}
     </group>
@@ -550,7 +683,6 @@ export function Home3DStage({
   avatarFallbackUrl,
   actionOverride,
   isScrolling = false,
-  pushedLabel = "EKTA",
   atmosphere,
 }: {
   chapter: CharacterChapter;
@@ -558,10 +690,10 @@ export function Home3DStage({
   avatarFallbackUrl?: string | null;
   actionOverride?: AvatarActionName | null;
   isScrolling?: boolean;
-  pushedLabel?: string;
   atmosphere: StudioAtmosphere;
 }) {
   const cursor = useGlobalCursor();
+  const isMobile = useIsMobileViewport();
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -599,11 +731,11 @@ export function Home3DStage({
       <Canvas
         shadows
         dpr={[1, 1.75]}
-        camera={{ position: [0, 0.45, 4.6], fov: 40 }}
+        camera={{ position: [0, 0.42, 4.45], fov: 40 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         <color attach="background" args={[bgColor]} />
-        <ambientLight intensity={atmosphere === "night" ? 0.65 : 0.95} />
+        <ambientLight intensity={atmosphere === "night" ? 0.68 : 0.96} />
         <directionalLight
           castShadow
           position={[4, 6, 4]}
@@ -621,7 +753,7 @@ export function Home3DStage({
           avatarGlbUrl={avatarGlbUrl}
           actionOverride={actionOverride}
           isScrolling={isScrolling}
-          pushedLabel={pushedLabel}
+          isMobile={isMobile}
           cursor={cursor}
         />
 
