@@ -77,12 +77,29 @@ export function HomeExperienceClient({
   const [activePathIdx, setActivePathIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
   const [actionOverride, setActionOverride] = useState<AvatarActionName | null>(null);
+  const [isScrolling, setIsScrolling] = useState(false);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     setAtmosphere(theme === "dark" ? "night" : "day");
   }, [theme]);
+
+  // Track active scroll vs idle so animations switch & advance while scrolling and pause on final pose when idle
+  useEffect(() => {
+    if (!show3D) return;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    const onScroll = () => {
+      setIsScrolling(true);
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => setIsScrolling(false), 320);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [show3D]);
 
   // Observe which chapter is centered in viewport
   useEffect(() => {
@@ -238,6 +255,7 @@ export function HomeExperienceClient({
           avatarGlbUrl={snapshot.profile.avatar_glb_url}
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
           actionOverride={actionOverride}
+          isScrolling={isScrolling}
           atmosphere={atmosphere}
         />
       </div>

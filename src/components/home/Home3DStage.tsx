@@ -365,11 +365,13 @@ function StageRig({
   chapter,
   avatarGlbUrl,
   actionOverride,
+  isScrolling,
   cursor,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   actionOverride?: AvatarActionName | null;
+  isScrolling: boolean;
   cursor: React.MutableRefObject<CursorRef>;
 }) {
   const stageGroup = useRef<THREE.Group>(null);
@@ -426,6 +428,7 @@ function StageRig({
             cursor={cursor}
             chapter={chapter}
             actionOverride={actionOverride}
+            isScrolling={isScrolling}
           />
         ) : (
           <ScholarCharacter3D chapter={chapter} cursor={cursor} />
@@ -447,12 +450,14 @@ export function Home3DStage({
   avatarGlbUrl,
   avatarFallbackUrl,
   actionOverride,
+  isScrolling = false,
   atmosphere,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   avatarFallbackUrl?: string | null;
   actionOverride?: AvatarActionName | null;
+  isScrolling?: boolean;
   atmosphere: StudioAtmosphere;
 }) {
   const cursor = useGlobalCursor();
@@ -514,6 +519,7 @@ export function Home3DStage({
           chapter={chapter}
           avatarGlbUrl={avatarGlbUrl}
           actionOverride={actionOverride}
+          isScrolling={isScrolling}
           cursor={cursor}
         />
 
