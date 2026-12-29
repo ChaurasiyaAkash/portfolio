@@ -6,6 +6,7 @@ import { ContactShadows, Float, Html, RoundedBox, Text } from "@react-three/drei
 import * as THREE from "three";
 import { isWebGLAvailable } from "@/lib/three/webgl";
 import { WebGLErrorBoundary } from "@/components/three/WebGLErrorBoundary";
+import { InteractivePixelBackdrop } from "@/components/home/InteractivePixelBackdrop";
 import {
   DracoCustomAvatar,
   ScholarCharacter3D,
@@ -613,64 +614,72 @@ export function Home3DStage({
     setWebglOk(isWebGLAvailable());
   }, []);
 
-  const bgColor = atmosphere === "night" ? "#0c0f14" : "#f3f2ee";
-
   const fallback = (
-    <div className="flex h-full w-full items-center justify-center">
-      {avatarFallbackUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={avatarFallbackUrl}
-          alt="Akash Chaurasiya"
-          className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
-        />
-      ) : (
-        <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
-          AC
-        </div>
-      )}
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
+      <InteractivePixelBackdrop atmosphere={atmosphere} chapter={chapter} />
+      <div className="relative z-10">
+        {avatarFallbackUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatarFallbackUrl}
+            alt="Akash Chaurasiya"
+            className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
+          />
+        ) : (
+          <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
+            AC
+          </div>
+        )}
+      </div>
     </div>
   );
 
   if (webglOk === false) return fallback;
 
   return (
-    <WebGLErrorBoundary fallback={fallback}>
-      <Canvas
-        shadows
-        dpr={[1, 1.75]}
-        camera={{ position: [0, 0.42, 4.45], fov: 40 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-      >
-        <color attach="background" args={[bgColor]} />
-        <ambientLight intensity={atmosphere === "night" ? 0.68 : 0.96} />
-        <directionalLight
-          castShadow
-          position={[4, 6, 4]}
-          intensity={atmosphere === "night" ? 1.1 : 1.45}
-          shadow-mapSize={[1024, 1024]}
-        />
-        <pointLight
-          position={[-4, 2, 3]}
-          intensity={0.55}
-          color={atmosphere === "night" ? "#67b7dc" : "#a78bfa"}
-        />
+    <div className="relative h-full w-full overflow-hidden">
+      <InteractivePixelBackdrop atmosphere={atmosphere} chapter={chapter} />
+      <div className="relative z-10 h-full w-full">
+        <WebGLErrorBoundary fallback={fallback}>
+          <Canvas
+            shadows
+            dpr={[1, 1.75]}
+            camera={{ position: [0, 0.42, 4.45], fov: 40 }}
+            gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+            onCreated={({ gl }) => {
+              gl.setClearColor(0x000000, 0);
+            }}
+          >
+            <ambientLight intensity={atmosphere === "night" ? 0.72 : 0.96} />
+            <directionalLight
+              castShadow
+              position={[4, 6, 4]}
+              intensity={atmosphere === "night" ? 1.15 : 1.45}
+              shadow-mapSize={[1024, 1024]}
+            />
+            <pointLight
+              position={[-4, 2, 3]}
+              intensity={0.6}
+              color={atmosphere === "night" ? "#67b7dc" : "#a78bfa"}
+            />
 
-        <StageRig
-          chapter={chapter}
-          avatarGlbUrl={avatarGlbUrl}
-          isMobile={isMobile}
-          cursor={cursor}
-        />
+            <StageRig
+              chapter={chapter}
+              avatarGlbUrl={avatarGlbUrl}
+              isMobile={isMobile}
+              cursor={cursor}
+            />
 
-        <ContactShadows
-          position={[0, -1.04, 0]}
-          opacity={atmosphere === "night" ? 0.45 : 0.25}
-          scale={10}
-          blur={2.4}
-          far={4}
-        />
-      </Canvas>
-    </WebGLErrorBoundary>
+            <ContactShadows
+              position={[0, -1.04, 0]}
+              opacity={atmosphere === "night" ? 0.45 : 0.25}
+              scale={10}
+              blur={2.4}
+              far={4}
+            />
+          </Canvas>
+        </WebGLErrorBoundary>
+      </div>
+    </div>
   );
 }
