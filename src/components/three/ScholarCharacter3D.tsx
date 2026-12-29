@@ -17,6 +17,7 @@ export type CharacterChapter =
 export type AvatarActionName =
   | "landing"
   | "explaining"
+  | "presenting"
   | "communicate"
   | "running"
   | "push"
@@ -25,18 +26,17 @@ export type AvatarActionName =
 export const CHAPTER_DEFAULT_ACTION: Record<CharacterChapter, AvatarActionName> = {
   hero: "landing",
   about: "explaining",
-  crafts: "explaining",
+  crafts: "presenting",
   research: "explaining",
   work: "push",
   path: "running",
   contact: "communicate",
 };
 
-export interface PullState {
+export interface PushState {
   active: boolean;
   progress: number;
-  leftHand: THREE.Vector3;
-  rightHand: THREE.Vector3;
+  handMid: THREE.Vector3;
 }
 
 export interface CursorRef {
@@ -77,14 +77,14 @@ export function DracoCustomAvatar({
   chapter,
   actionOverride,
   isScrolling = false,
-  pullStateRef,
+  pushStateRef,
 }: {
   url: string;
   cursor: React.MutableRefObject<CursorRef>;
   chapter: CharacterChapter;
   actionOverride?: AvatarActionName | null;
   isScrolling?: boolean;
-  pullStateRef?: React.MutableRefObject<PullState>;
+  pushStateRef?: React.MutableRefObject<PushState>;
 }) {
   const gltf = useGLTF(url, true);
   const rootRef = useRef<THREE.Group>(null);
@@ -189,6 +189,17 @@ export function DracoCustomAvatar({
       targetsByClip[clip.name] = targetSet;
     }
 
+    // Derive a dedicated calm 'presenting' clip for CRAFTS from the latter half of 'explaining'
+    const expClip = gltf.animations.find((c) => c.name === "explaining");
+    if (expClip) {
+      const presentClip = expClip.clone();
+      presentClip.name = "presenting";
+      const presentAction = mixer.clipAction(presentClip);
+      presentAction.timeScale = 0.85;
+      map.presenting = presentAction;
+      targetsByClip.presenting = new Set(targetsByClip.explaining);
+    }
+
     actionsMap.current = map;
     clipTargetsRef.current = targetsByClip;
     preLookRef.current.captured = false;
@@ -242,6 +253,10 @@ export function DracoCustomAvatar({
     });
 
     nextAction.reset();
+    if (nextKey === "presenting") {
+      // Start at a distinct calm presenting gesture segment
+      nextAction.time = Math.min(5.2, nextAction.getClip().duration * 0.4);
+    }
     nextAction.paused = false;
     if (shouldLoop) {
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
@@ -295,14 +310,14 @@ export function DracoCustomAvatar({
       b.hips.position.z = 0;
     }
 
-    // Report hand positions & pull progress when playing 'push' (pull/drag)
-    if (pullStateRef) {
-      const isPull = activeClip === "push";
-      pullStateRef.current.active = isPull;
-      if (isPull) {
+    // Report hand midpoint & push progress when playing 'push'
+    if (pushStateRef) {
+      const isPush = activeClip === "push";
+      pushStateRef.current.active = isPush;
+      if (isPush) {
         const act = actionsMap.current.push;
         const dur = act?.getClip().duration || 1;
-        pullStateRef.current.progress = THREE.MathUtils.clamp(
+        pushStateRef.current.progress = THREE.MathUtils.clamp(
           (act?.time ?? 0) / dur,
           0,
           1
@@ -313,8 +328,7 @@ export function DracoCustomAvatar({
           b.rightHand.getWorldPosition(tmpVecR);
           parentObj.worldToLocal(tmpVecL);
           parentObj.worldToLocal(tmpVecR);
-          pullStateRef.current.leftHand.copy(tmpVecL);
-          pullStateRef.current.rightHand.copy(tmpVecR);
+          pushStateRef.current.handMid.addVectors(tmpVecL, tmpVecR).multiplyScalar(0.5);
         }
       }
     }
@@ -392,12 +406,12 @@ export function DracoCustomAvatar({
         activeClip === "landing"
           ? -0.45
           : activeClip === "push"
-          ? 0.55
-          : activeClip === "running"
-            ? 0.5
-            : chapter === "about"
-              ? 0.12
-              : 0;
+            ? 0.55
+            : activeClip === "running"
+              ? 0.5
+              : chapter === "about"
+                ? 0.12
+                : 0;
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         baseBodyYaw + (isPushups ? 0 : cx * 0.08),

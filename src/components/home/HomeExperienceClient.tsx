@@ -256,6 +256,7 @@ export function HomeExperienceClient({
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
           actionOverride={actionOverride}
           isScrolling={isScrolling}
+          pushedLabel={currentWork?.title ?? "EKTA"}
           atmosphere={atmosphere}
         />
       </div>
@@ -725,11 +726,12 @@ export function HomeExperienceClient({
               className="hidden rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] text-ink sm:block"
             >
               <option value="">Auto Pose</option>
-              <option value="landing">Landing</option>
-              <option value="explaining">Explaining</option>
-              <option value="communicate">Communicate</option>
-              <option value="running">Running</option>
-              <option value="push">Pull / Drag</option>
+              <option value="landing">Landing (Hero)</option>
+              <option value="explaining">Explaining (About/Research)</option>
+              <option value="presenting">Presenting (Crafts)</option>
+              <option value="push">Push (Work)</option>
+              <option value="running">Running (Path)</option>
+              <option value="communicate">Say Hi (Contact)</option>
               <option value="pushups">Pushups</option>
             </select>
 
