@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
@@ -9,6 +9,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import type { PortfolioSnapshot } from "@/types/portfolio";
 import type { CharacterChapter } from "@/components/three/ScholarCharacter3D";
 import type { StudioAtmosphere } from "@/components/home/Home3DStage";
+import { InteractivePixelBackdrop } from "@/components/home/InteractivePixelBackdrop";
 import {
   MaskLineText,
   SpringCharsText,
@@ -68,6 +69,11 @@ export function HomeExperienceClient({
   const [activeChapter, setActiveChapter] = useState<CharacterChapter>("hero");
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
+  const [avatarReady, setAvatarReady] = useState(false);
+
+  const handleAvatarReady = useCallback(() => {
+    setAvatarReady(true);
+  }, []);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -195,13 +201,92 @@ export function HomeExperienceClient({
 
   return (
     <div className={`relative ${textTone}`}>
+      {/* Instant 0ms Interactive Pixel Backdrop (no wait for 3D bundle) */}
+      <div className="fixed inset-0 top-16 z-0 overflow-hidden">
+        <InteractivePixelBackdrop
+          atmosphere={atmosphere}
+          chapter={activeChapter}
+        />
+      </div>
+
+      {/* Instant 0ms Holographic Crest & Portrait Gap-Filler while 3D Avatar loads */}
+      <div
+        aria-hidden={avatarReady}
+        className={`pointer-events-none fixed inset-0 top-16 z-[1] flex items-start justify-center pt-[10vh] transition-opacity duration-500 lg:items-center lg:pt-0 lg:pb-[10vh] ${
+          avatarReady ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        <div className="relative flex flex-col items-center">
+          <div className="relative flex h-48 w-48 items-center justify-center sm:h-56 sm:w-56">
+            <svg
+              viewBox="0 0 220 220"
+              className="absolute inset-0 h-full w-full animate-[spin_14s_linear_infinite]"
+              fill="none"
+            >
+              <circle
+                cx="110"
+                cy="110"
+                r="102"
+                stroke={isNight ? "#34d399" : "#10b981"}
+                strokeWidth="1.75"
+                strokeDasharray="18 10 6 10"
+                opacity="0.7"
+              />
+              <circle
+                cx="110"
+                cy="110"
+                r="88"
+                stroke={isNight ? "#38bdf8" : "#0284c7"}
+                strokeWidth="1.5"
+                strokeDasharray="36 14"
+                opacity="0.6"
+              />
+            </svg>
+            <div
+              className={`relative h-32 w-32 overflow-hidden rounded-full border-2 shadow-2xl sm:h-36 sm:w-36 ${
+                isNight
+                  ? "border-[#34d399]/60 bg-[#0f172a]"
+                  : "border-[#10b981]/60 bg-white"
+              }`}
+            >
+              {snapshot.profile.avatar_fallback_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={snapshot.profile.avatar_fallback_url}
+                  alt="Akash Chaurasiya"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/images/ac-logo.jpg"
+                  alt="Akash Chaurasiya"
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+          </div>
+          <div
+            className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] font-semibold backdrop-blur-md ${
+              isNight
+                ? "border-[#334155] bg-[#0f141e]/85 text-[#7dd3fc]"
+                : "border-[#cbd5e1] bg-white/90 text-[#0369a1]"
+            }`}
+          >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            <span>Summoning 3D Studio…</span>
+          </div>
+        </div>
+      </div>
+
       {/* Fixed Full-Viewport 3D Stage */}
-      <div className="fixed inset-0 top-16 z-0">
+      <div className="fixed inset-0 top-16 z-[2]">
         <Home3DStage
           chapter={activeChapter}
           avatarGlbUrl={snapshot.profile.avatar_glb_url}
           avatarFallbackUrl={snapshot.profile.avatar_fallback_url}
           atmosphere={atmosphere}
+          onAvatarReady={handleAvatarReady}
         />
       </div>
 

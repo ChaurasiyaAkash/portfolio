@@ -2,11 +2,10 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Float, Html, RoundedBox, Text, useGLTF } from "@react-three/drei";
+import { ContactShadows, Float, RoundedBox, Text, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { isWebGLAvailable } from "@/lib/three/webgl";
 import { WebGLErrorBoundary } from "@/components/three/WebGLErrorBoundary";
-import { InteractivePixelBackdrop } from "@/components/home/InteractivePixelBackdrop";
 import {
   DracoCustomAvatar,
   ScholarCharacter3D,
@@ -506,212 +505,18 @@ function PushedBookshelf({
   );
 }
 
-const PORTAL_SPARKS = Array.from({ length: 18 }, (_, i) => ({
-  angle: (i / 18) * Math.PI * 2,
-  radius: 0.35 + ((i * 7) % 5) * 0.11,
-  speed: 1.4 + (i % 4) * 0.45,
-  yPhase: (i * 0.55) % 1,
-}));
-
-function OpeningPortal3D({ atmosphere }: { atmosphere: StudioAtmosphere }) {
-  const groupRef = useRef<THREE.Group>(null);
-  const outerRingRef = useRef<THREE.Mesh>(null);
-  const midRingRef = useRef<THREE.Mesh>(null);
-  const runeRingRef = useRef<THREE.Mesh>(null);
-  const coreDiscRef = useRef<THREE.Mesh>(null);
-  const sparkRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const mountedAtRef = useRef<number | null>(null);
-
-  const isNight = atmosphere === "night";
-  const emerald = isNight ? "#34d399" : "#10b981";
-  const cyan = isNight ? "#38bdf8" : "#0284c7";
-  const indigo = isNight ? "#818cf8" : "#4f46e5";
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (mountedAtRef.current === null) mountedAtRef.current = t;
-    const age = t - mountedAtRef.current;
-
-    // Smooth aperture expansion from 0.08 -> 1.0 over 0.65s
-    const openProgress = THREE.MathUtils.clamp(age / 0.65, 0, 1);
-    const openEase = 1 - Math.pow(1 - openProgress, 3);
-    if (groupRef.current) {
-      const pulse = 1 + Math.sin(t * 3.2) * 0.025;
-      groupRef.current.scale.setScalar(0.08 + 0.92 * openEase * pulse);
-    }
-
-    if (outerRingRef.current) {
-      outerRingRef.current.rotation.z = t * 1.15;
-      outerRingRef.current.rotation.y = Math.sin(t * 0.9) * 0.14;
-    }
-    if (midRingRef.current) {
-      midRingRef.current.rotation.z = -t * 1.65;
-      midRingRef.current.rotation.x = Math.cos(t * 1.1) * 0.16;
-    }
-    if (runeRingRef.current) {
-      runeRingRef.current.rotation.z = t * 2.2;
-    }
-    if (coreDiscRef.current) {
-      const mat = coreDiscRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.18 + Math.sin(t * 4) * 0.07;
-    }
-
-    sparkRefs.current.forEach((mesh, i) => {
-      if (!mesh) return;
-      const spec = PORTAL_SPARKS[i]!;
-      const cycle = (t * 0.45 + spec.yPhase) % 1;
-      const a = spec.angle + t * spec.speed;
-      const r = spec.radius * (1 - cycle * 0.45);
-      mesh.position.set(
-        Math.cos(a) * r,
-        -0.9 + cycle * 1.85,
-        Math.sin(a) * r * 0.55
-      );
-      const s = Math.sin(cycle * Math.PI);
-      mesh.scale.setScalar(0.3 + s * 0.9);
-      mesh.rotation.y = t * 2 + i;
-    });
-  });
-
-  return (
-    <group>
-      {/* Summoning floor halo */}
-      <mesh position={[0, -1.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.42, 0.96, 48]} />
-        <meshBasicMaterial
-          color={emerald}
-          transparent
-          opacity={isNight ? 0.28 : 0.22}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Main vertical portal vortex */}
-      <group ref={groupRef} position={[0, 0.04, -0.06]}>
-        <mesh ref={coreDiscRef}>
-          <circleGeometry args={[0.84, 48]} />
-          <meshBasicMaterial
-            color={cyan}
-            transparent
-            opacity={0.22}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-
-        <mesh ref={outerRingRef}>
-          <torusGeometry args={[0.92, 0.032, 16, 72]} />
-          <meshStandardMaterial
-            color={emerald}
-            emissive={emerald}
-            emissiveIntensity={0.85}
-            roughness={0.2}
-            metalness={0.5}
-          />
-        </mesh>
-
-        <mesh ref={midRingRef}>
-          <torusGeometry args={[0.74, 0.022, 14, 64]} />
-          <meshStandardMaterial
-            color={cyan}
-            emissive={cyan}
-            emissiveIntensity={0.95}
-            roughness={0.2}
-            metalness={0.45}
-          />
-        </mesh>
-
-        <mesh ref={runeRingRef}>
-          <torusGeometry args={[0.56, 0.016, 6, 8]} />
-          <meshStandardMaterial
-            color={indigo}
-            emissive={indigo}
-            emissiveIntensity={0.8}
-            roughness={0.25}
-          />
-        </mesh>
-      </group>
-
-      {/* Rising orbital sparks */}
-      {PORTAL_SPARKS.map((_, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            sparkRefs.current[i] = el;
-          }}
-        >
-          <octahedronGeometry args={[0.028, 0]} />
-          <meshBasicMaterial color={i % 2 === 0 ? emerald : cyan} />
-        </mesh>
-      ))}
-
-      <Html position={[0, -1.24, 0]} center>
-        <div
-          className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 font-mono text-[11px] font-semibold backdrop-blur-md shadow-sm ${
-            isNight
-              ? "border-[#38bdf8]/40 bg-[#0f172a]/85 text-[#7dd3fc]"
-              : "border-[#0284c7]/30 bg-white/90 text-[#0369a1]"
-          }`}
-        >
-          <span className="h-2 w-2 animate-ping rounded-full bg-emerald-400" />
-          <span>Opening 3D Portal…</span>
-        </div>
-      </Html>
-    </group>
-  );
-}
-
-/**
- * Brief closing portal ring that dissipates smoothly as the character emerges.
- */
-function PortalArrivalRipple({ atmosphere }: { atmosphere: StudioAtmosphere }) {
-  const ringRef = useRef<THREE.Mesh>(null);
-  const startRef = useRef<number | null>(null);
-  const isNight = atmosphere === "night";
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (startRef.current === null) startRef.current = t;
-    const elapsed = t - startRef.current;
-    if (!ringRef.current) return;
-
-    if (elapsed >= 1.25) {
-      ringRef.current.visible = false;
-      return;
-    }
-
-    const p = elapsed / 1.25;
-    ringRef.current.visible = true;
-    ringRef.current.scale.setScalar(1 + p * 0.45);
-    ringRef.current.rotation.z = t * 2.4;
-    const mat = ringRef.current.material as THREE.MeshBasicMaterial;
-    mat.opacity = (1 - p) * (1 - p) * 0.55;
-  });
-
-  return (
-    <mesh ref={ringRef} position={[0, 0.04, -0.18]}>
-      <torusGeometry args={[0.92, 0.025, 12, 64]} />
-      <meshBasicMaterial
-        color={isNight ? "#34d399" : "#10b981"}
-        transparent
-        opacity={0.55}
-      />
-    </mesh>
-  );
-}
-
 function StageRig({
   chapter,
   avatarGlbUrl,
   isMobile,
   cursor,
-  atmosphere,
+  onAvatarReady,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   isMobile: boolean;
   cursor: React.MutableRefObject<CursorRef>;
-  atmosphere: StudioAtmosphere;
+  onAvatarReady?: () => void;
 }) {
   const stageGroup = useRef<THREE.Group>(null);
   const pushStateRef = useRef<PushState>({
@@ -762,20 +567,18 @@ function StageRig({
 
   return (
     <group ref={stageGroup}>
-      <Suspense fallback={<OpeningPortal3D atmosphere={atmosphere} />}>
+      <Suspense fallback={null}>
         {avatarGlbUrl ? (
-          <>
-            <PortalArrivalRipple atmosphere={atmosphere} />
-            <DracoCustomAvatar
-              url={avatarGlbUrl}
-              cursor={cursor}
-              chapter={chapter}
-              pushStateRef={pushStateRef}
-              isMobile={isMobile}
-            />
-          </>
+          <DracoCustomAvatar
+            url={avatarGlbUrl}
+            cursor={cursor}
+            chapter={chapter}
+            pushStateRef={pushStateRef}
+            isMobile={isMobile}
+            onReady={onAvatarReady}
+          />
         ) : (
-          <ScholarCharacter3D chapter={chapter} />
+          <ScholarCharacter3D chapter={chapter} onReady={onAvatarReady} />
         )}
       </Suspense>
 
@@ -793,90 +596,89 @@ export function Home3DStage({
   avatarGlbUrl,
   avatarFallbackUrl,
   atmosphere,
+  onAvatarReady,
 }: {
   chapter: CharacterChapter;
   avatarGlbUrl: string | null;
   avatarFallbackUrl?: string | null;
   atmosphere: StudioAtmosphere;
+  onAvatarReady?: () => void;
 }) {
   const cursor = useGlobalCursor();
   const isMobile = useIsMobileViewport();
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setWebglOk(isWebGLAvailable());
-    if (avatarGlbUrl) {
+    const ok = isWebGLAvailable();
+    setWebglOk(ok);
+    if (!ok) {
+      onAvatarReady?.();
+    } else if (avatarGlbUrl) {
       useGLTF.preload(avatarGlbUrl, true);
     }
-  }, [avatarGlbUrl]);
+  }, [avatarGlbUrl, onAvatarReady]);
 
   const fallback = (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
-      <InteractivePixelBackdrop atmosphere={atmosphere} chapter={chapter} />
-      <div className="relative z-10">
-        {avatarFallbackUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={avatarFallbackUrl}
-            alt="Akash Chaurasiya"
-            className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
-          />
-        ) : (
-          <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
-            AC
-          </div>
-        )}
-      </div>
+    <div className="flex h-full w-full items-center justify-center">
+      {avatarFallbackUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={avatarFallbackUrl}
+          alt="Akash Chaurasiya"
+          className="h-36 w-36 rounded-full border-2 border-accent/40 object-cover shadow-lg"
+        />
+      ) : (
+        <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-accent-soft font-editorial text-3xl font-semibold text-accent">
+          AC
+        </div>
+      )}
     </div>
   );
 
   if (webglOk === false) return fallback;
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      <InteractivePixelBackdrop atmosphere={atmosphere} chapter={chapter} />
-      <div className="relative z-10 h-full w-full">
-        <WebGLErrorBoundary fallback={fallback}>
-          <Canvas
-            shadows
-            dpr={[1, 1.75]}
-            camera={{ position: [0, 0.42, 4.45], fov: 40 }}
-            gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-            onCreated={({ gl }) => {
-              gl.setClearColor(0x000000, 0);
-            }}
-          >
-            <ambientLight intensity={atmosphere === "night" ? 0.72 : 0.96} />
-            <directionalLight
-              castShadow
-              position={[4, 6, 4]}
-              intensity={atmosphere === "night" ? 1.15 : 1.45}
-              shadow-mapSize={[1024, 1024]}
-            />
-            <pointLight
-              position={[-4, 2, 3]}
-              intensity={0.6}
-              color={atmosphere === "night" ? "#67b7dc" : "#a78bfa"}
-            />
+    <div className="h-full w-full">
+      <WebGLErrorBoundary fallback={fallback}>
+        <Canvas
+          shadows
+          dpr={[1, 1.75]}
+          camera={{ position: [0, 0.42, 4.45], fov: 40 }}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          onCreated={({ gl }) => {
+            gl.setClearColor(0x000000, 0);
+          }}
+        >
+          <ambientLight intensity={atmosphere === "night" ? 0.72 : 0.96} />
+          <directionalLight
+            castShadow
+            position={[4, 6, 4]}
+            intensity={atmosphere === "night" ? 1.15 : 1.45}
+            shadow-mapSize={[1024, 1024]}
+          />
+          <pointLight
+            position={[-4, 2, 3]}
+            intensity={0.6}
+            color={atmosphere === "night" ? "#67b7dc" : "#a78bfa"}
+          />
 
-            <StageRig
-              chapter={chapter}
-              avatarGlbUrl={avatarGlbUrl}
-              isMobile={isMobile}
-              cursor={cursor}
-              atmosphere={atmosphere}
-            />
+          <StageRig
+            chapter={chapter}
+            avatarGlbUrl={avatarGlbUrl}
+            isMobile={isMobile}
+            cursor={cursor}
+            onAvatarReady={onAvatarReady}
+          />
 
-            <ContactShadows
-              position={[0, -1.04, 0]}
-              opacity={atmosphere === "night" ? 0.45 : 0.25}
-              scale={10}
-              blur={2.4}
-              far={4}
-            />
-          </Canvas>
-        </WebGLErrorBoundary>
-      </div>
+          <ContactShadows
+            position={[0, -1.04, 0]}
+            opacity={atmosphere === "night" ? 0.45 : 0.25}
+            scale={10}
+            blur={2.4}
+            far={4}
+          />
+        </Canvas>
+      </WebGLErrorBoundary>
     </div>
   );
 }

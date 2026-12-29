@@ -75,12 +75,14 @@ export function DracoCustomAvatar({
   chapter,
   pushStateRef,
   isMobile: _isMobile = false,
+  onReady,
 }: {
   url: string;
   cursor: React.MutableRefObject<CursorRef>;
   chapter: CharacterChapter;
   pushStateRef?: React.MutableRefObject<PushState>;
   isMobile?: boolean;
+  onReady?: () => void;
 }) {
   void _isMobile;
   const gltf = useGLTF(url, true);
@@ -107,6 +109,18 @@ export function DracoCustomAvatar({
     leftHand: new THREE.Quaternion(),
     rightHand: new THREE.Quaternion(),
   });
+  const finishedPoseRef = useRef<Record<BoneKey, THREE.Quaternion>>({
+    hips: new THREE.Quaternion(),
+    spine: new THREE.Quaternion(),
+    chest: new THREE.Quaternion(),
+    neck: new THREE.Quaternion(),
+    head: new THREE.Quaternion(),
+    leftEye: new THREE.Quaternion(),
+    rightEye: new THREE.Quaternion(),
+    leftHand: new THREE.Quaternion(),
+    rightHand: new THREE.Quaternion(),
+  });
+  const hasFinishedPoseRef = useRef(false);
 
   const clipTargetsRef = useRef<Record<string, Set<string>>>({});
   const tmp = useMemo(
@@ -198,6 +212,7 @@ export function DracoCustomAvatar({
 
     actionsMap.current = map;
     clipTargetsRef.current = targetsByClip;
+    onReady?.();
 
     const onFinished = (e: { action: THREE.AnimationAction }) => {
       const activeName = currentClipRef.current;
@@ -211,7 +226,7 @@ export function DracoCustomAvatar({
       mixer.removeEventListener("finished", onFinished);
       mixer.stopAllAction();
     };
-  }, [gltf.scene, gltf.animations, mixer]);
+  }, [gltf.scene, gltf.animations, mixer, onReady]);
 
   const chapterClip = CHAPTER_DEFAULT_ACTION[chapter];
 
@@ -226,6 +241,7 @@ export function DracoCustomAvatar({
     if (!nextAction) return;
 
     animFinishedRef.current = false;
+    hasFinishedPoseRef.current = false;
 
     // Reset un-animated bones (including LeftEye/RightEye!) cleanly to natural rest pose
     (Object.keys(bonesRef.current) as BoneKey[]).forEach((k) => {
@@ -260,6 +276,26 @@ export function DracoCustomAvatar({
     const b = bonesRef.current;
     const rest = restQuatsRef.current;
 
+    if (!hasFinishedPoseRef.current) {
+      // Advance skeletal animation cleanly until the final clamped frame completes
+      mixer.update(dt);
+      if (animFinishedRef.current) {
+        (Object.keys(b) as BoneKey[]).forEach((k) => {
+          const bone = b[k];
+          if (bone) finishedPoseRef.current[k].copy(bone.quaternion);
+        });
+        hasFinishedPoseRef.current = true;
+      }
+    } else {
+      // Restore exact snapped end-pose BEFORE applying bounded look-at delta (zero accumulation!)
+      (["hips", "spine", "chest", "neck", "head"] as BoneKey[]).forEach((k) => {
+        const bone = b[k];
+        if (bone) {
+          bone.quaternion.copy(finishedPoseRef.current[k]);
+        }
+      });
+    }
+
     // Keep LeftEye, RightEye, and any un-animated bone strictly at natural rest pose
     (Object.keys(b) as BoneKey[]).forEach((k) => {
       const bone = b[k];
@@ -267,9 +303,6 @@ export function DracoCustomAvatar({
         bone.quaternion.copy(rest[k]);
       }
     });
-
-    // Advance skeletal animation
-    mixer.update(dt);
 
     // Pin Hips horizontally inside local root so root motion stays centered
     if (b.hips) {
@@ -374,12 +407,18 @@ export function DracoCustomAvatar({
  */
 export function ScholarCharacter3D({
   chapter,
+  onReady,
 }: {
   chapter: CharacterChapter;
+  onReady?: () => void;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
